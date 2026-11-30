@@ -1,7 +1,5 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
-import http from "http";
 import {
     CallToolRequestSchema,
     ListToolsRequestSchema,
@@ -28,12 +26,8 @@ import {
 import chokidar from "chokidar";
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import { pipeline, env } from '@huggingface/transformers';
-import { execSync, spawn } from "child_process";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { execSync } from "child_process";
 
 // Fully disable logs and progress bars in stdout/stderr for MCP safety
 if (env.backends && env.backends.onnx) {
@@ -43,9 +37,11 @@ if (env.backends && env.backends.onnx) {
 // ─── CONFIGURATION ──────────────────────────────────────────────────────────
 
 const PROJECT_ROOT = path.resolve(process.env.PROJECT_ROOT || process.cwd());
-const DB_FILE = path.join(PROJECT_ROOT, ".zvec", "knowledge.db");
-const DAEMON_LOCK_FILE = path.join(PROJECT_ROOT, ".zvec", "daemon.lock");
-const DAEMON_IDLE_TIMEOUT_MS = 30000; // 30s before shutdown when 0 clients
+const DB_FILE = path.resolve(process.env.ZVEC_DB_FILE || path.join(PROJECT_ROOT, ".zvec", "knowledge.db"));
+const INDEX_MANIFEST_FILE = path.join(path.dirname(DB_FILE), "index-manifest.json");
+const INDEX_MANIFEST_VERSION = 1;
+const CHUNK_SIZE = 1000;
+const CHUNK_OVERLAP = 200;
 
 const HOME_DIR = process.env.HOME || process.env.USERPROFILE;
 const MODELS_CACHE = path.join(HOME_DIR, ".cache", "huggingface", "transformers");
@@ -54,6 +50,10 @@ env.cacheDir = MODELS_CACHE;
 env.allowRemoteModels = true;
 
 const EMBEDDING_MODEL = process.env.ZVEC_EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
+const EMBEDDING_DIMENSIONS = Number.parseInt(process.env.ZVEC_EMBEDDING_DIMENSIONS || "384", 10);
+if (!Number.isInteger(EMBEDDING_DIMENSIONS) || EMBEDDING_DIMENSIONS <= 0) {
+    throw new Error("ZVEC_EMBEDDING_DIMENSIONS must be a positive integer.");
+}
 
 // --- Auto-detect project type and configure extensions ---
 
@@ -121,10 +121,10 @@ function detectProjectExtensions(root) {
             if (ext) extCounts[ext] = (extCounts[ext] || 0) + 1;
         }
         const sorted = Object.entries(extCounts).sort((a, b) => b[1] - a[1]);
-        if (sorted.length > 0 && sorted[0][1] >= 2) return Object.keys(EXTENSION_PRESETS).flat();
+        if (sorted.length > 0 && sorted[0][1] >= 2) return Object.values(EXTENSION_PRESETS).flat();
     } catch {}
 
-    return Object.keys(EXTENSION_PRESETS).flat();
+    return Object.values(EXTENSION_PRESETS).flat();
 }
 
 function parseEnvList(value, fallback) {
@@ -151,7 +151,7 @@ const IGNORED_DIRS = (() => {
 
 const EXCLUDED_FILE_NAMES = (() => {
     const envVal = process.env.ZVEC_EXCLUDE_FILES;
-    if (envVal) return new Set(parseEnvList(envVal, [...DEFAULT_EXCLUDED_FILE_NAMES]));
+    if (envVal) return new Set(parseEnvList(envVal, [...DEFAULT_EXCLUDED_FILE_NAMES]).map(name => name.toLowerCase()));
     return DEFAULT_EXCLUDED_FILE_NAMES;
 })();
 
@@ -166,7 +166,7 @@ const schema = new ZVecCollectionSchema({
         {
             name: "code_embedding",
             dataType: ZVecDataType.VECTOR_FP32,
-            dimension: 384,
+            dimension: EMBEDDING_DIMENSIONS,
             indexParams: {
                 indexType: ZVecIndexType.HNSW,
                 metricType: ZVecMetricType.COSINE
@@ -183,9 +183,29 @@ let initializationMessage = "Knowledge base is not initialized yet.";
 let processHandlersRegistered = false;
 let totalIndexedFiles = 0;
 let serverTransport = null;
-const sessionTransports = new Map(); // sessionId → SSEServerTransport (daemon mode)
-let idleTimeout = null;
-let isDaemonMode = false;
+let watcherReady = false;
+let fileWatcher = null;
+let watcherError = null;
+let shuttingDown = false;
+const searchMetrics = {
+    count: 0,
+    emptyCount: 0,
+    errorCount: 0,
+    totalDurationMs: 0,
+    maxDurationMs: 0
+};
+const indexMetrics = {
+    filesUpdated: 0,
+    filesRemoved: 0,
+    filesFailed: 0,
+    lastStartedAt: null,
+    lastCompletedAt: null,
+    lastError: null
+};
+let indexManifest = null;
+let indexQueue = Promise.resolve();
+const pendingFileTimers = new Map();
+let indexNeedsRebuild = false;
 
 function registerProcessHandlers() {
     if (processHandlersRegistered) return;
@@ -209,8 +229,10 @@ function beginInitialization(initializer) {
     initializationPromise = Promise.resolve()
         .then(() => initializer())
         .then((result) => {
-            initializationState = "ready";
-            initializationMessage = "Knowledge base ready.";
+            initializationState = result?.ok === false ? "ready_with_errors" : "ready";
+            initializationMessage = result?.ok === false
+                ? `Knowledge base reconciliation needs attention${result.filesFailed > 0 ? ` (${result.filesFailed} file error(s))` : ""}.`
+                : "Knowledge base ready.";
             return result;
         })
         .catch((err) => {
@@ -262,75 +284,50 @@ function ensureCollection() {
     if (collection) return collection;
 
     try {
-        if (fs.existsSync(DB_FILE)) {
-            collection = ZVecOpen(DB_FILE);
-            console.error("[Zvec Bridge] Database successfully opened.");
-        } else {
-            collection = ZVecCreateAndOpen(DB_FILE, schema);
-            console.error("[Zvec Bridge] New database successfully created.");
-        }
+        collection = fs.existsSync(DB_FILE)
+            ? ZVecOpen(DB_FILE)
+            : ZVecCreateAndOpen(DB_FILE, schema);
+        return collection;
     } catch (err) {
-        const lockPath = path.join(DB_FILE, "LOCK");
-        const lockFileExists = fs.existsSync(lockPath);
-        if (lockFileExists) {
-            try {
-                fs.rmSync(lockPath, { force: true });
-                console.error("[Zvec Bridge] Removed outdated database lock:", lockPath);
-                try {
-                    collection = ZVecOpen(DB_FILE);
-                    console.error("[Zvec Bridge] Database successfully opened after clearing the lock.");
-                    return collection;
-                } catch (retryErr) {
-                    console.error("[Zvec Bridge] Retry to open after clearing the lock failed:", retryErr.message);
-                }
-            } catch (cleanupErr) {
-                console.error("[Zvec Bridge] Could not clear the database lock:", cleanupErr.message);
-            }
-        }
-
-        try {
-            removeBrokenCollectionStorage();
-            collection = ZVecCreateAndOpen(DB_FILE, schema);
-            console.error("[Zvec Bridge] Database successfully recreated after recovery.");
-            return collection;
-        } catch (rebuildErr) {
-            console.error("[Zvec Bridge] Error initializing the Zvec collection:", rebuildErr);
-            throw rebuildErr;
-        }
+        throw new Error(`Could not open or create database at ${DB_FILE}. Existing storage was preserved. Check for another process or restore the database. ${err.message}`, { cause: err });
     }
-
-    return collection;
 }
 
 let extractor = null;
-async function getEmbedding(text, timeoutMs = 15000) {
-    const loadModel = async () => {
-        if (!extractor) {
-            extractor = await pipeline('feature-extraction', EMBEDDING_MODEL, {
-                progress_callback: () => {}
-            });
-        }
+let extractorPromise = null;
 
-        const output = await extractor(text, { pooling: 'mean', normalize: true });
-        return Array.from(output.data);
-    };
-
+async function withTimeout(operation, timeoutMs, label) {
+    if (timeoutMs <= 0) return operation;
+    let timer;
     try {
-        if (timeoutMs <= 0) {
-            return await loadModel();
-        }
+        return await Promise.race([
+            operation,
+            new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(`${label} timed out after ${timeoutMs}ms`)), timeoutMs);
+            })
+        ]);
+    } finally {
+        clearTimeout(timer);
+    }
+}
 
-        let timeoutId;
-        try {
-            return await Promise.race([
-                loadModel(),
-                new Promise((_, reject) => {
-                    timeoutId = setTimeout(() => reject(new Error(`Embedding timed out after ${timeoutMs}ms`)), timeoutMs);
-                })
-            ]);
-        } finally {
-            if (timeoutId) clearTimeout(timeoutId);
+async function getEmbedding(text, timeoutMs = 15000) {
+    try {
+        if (!extractor) {
+            // Share the first model load, including the download, across callers.
+            extractorPromise ??= withTimeout(
+                pipeline('feature-extraction', EMBEDDING_MODEL, { progress_callback: () => {} }),
+                120000,
+                "Embedding model load"
+            ).then((model) => {
+                extractor = model;
+            }).finally(() => {
+                extractorPromise = null;
+            });
+            await extractorPromise;
         }
+        const output = await withTimeout(extractor(text, { pooling: 'mean', normalize: true }), timeoutMs, "Embedding");
+        return Array.from(output.data);
     } catch (err) {
         console.error("[Zvec Bridge] Error calculating vector:", err);
         throw err;
@@ -368,6 +365,8 @@ function isSupportedFile(filePath) {
 
     if (!ALLOWED_EXTENSIONS.includes(ext)) return false;
     if (EXCLUDED_FILE_NAMES.has(baseName)) return false;
+    if (/^\.env(?:\.|$)/i.test(baseName) || /^(?:credentials?|secrets?)(?:\.|$)/i.test(baseName)) return false;
+    if (/\.(?:pem|key|p12|pfx|keystore)$/i.test(baseName)) return false;
     if (/\.d\.ts$/i.test(normalizedPath)) return false;
     if (/(^|\/)(package\.json|package-lock\.json|pnpm-lock\.yaml|yarn\.lock|tsconfig\.json|tsconfig\.app\.json|tsconfig\.node\.json|eslint\.config\.(js|cjs|mjs)|vite\.config\.(js|ts)|vitest\.config\.(js|ts)|babel\.config\.js|next\.config\.(js|mjs|ts)|tailwind\.config\.(js|cjs|mjs|ts)|postcss\.config\.(js|cjs|mjs|ts)|jest\.config\.(js|ts)|init-options\.json)$/i.test(normalizedPath)) {
         return false;
@@ -379,7 +378,9 @@ function isSupportedFile(filePath) {
 function shouldIgnorePath(filePath) {
     if (!filePath) return true;
 
-    const normalized = filePath.split(path.sep).join("/");
+    const relative = path.relative(PROJECT_ROOT, path.resolve(filePath));
+    const inProject = relative === "" || (relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative));
+    const normalized = (inProject ? `/${relative}` : filePath).split(path.sep).join("/");
     const isIgnoredDir = IGNORED_DIRS.some((dir) => normalized.includes(`/${dir}/`) || normalized.endsWith(`/${dir}`));
     if (isIgnoredDir) return true;
 
@@ -389,6 +390,29 @@ function shouldIgnorePath(filePath) {
     if (!ext) return false;
 
     return !ALLOWED_EXTENSIONS.includes(ext);
+}
+
+// Resolve both the requested path and its target, so symlinks cannot escape
+// the project or bypass the source-file exclusions.
+async function resolveProjectSource(filePath) {
+    const fullPath = path.resolve(PROJECT_ROOT, filePath);
+    const within = (root, candidate) => {
+        const relative = path.relative(root, candidate);
+        return relative !== "" && relative !== ".." && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
+    };
+    if (!within(PROJECT_ROOT, fullPath) || !isSupportedFile(fullPath)) {
+        throw new Error("Path must be a supported source file inside the project root.");
+    }
+    const [realRoot, realPath] = await Promise.all([
+        fs.promises.realpath(PROJECT_ROOT),
+        fs.promises.realpath(fullPath)
+    ]);
+    if (!within(realRoot, realPath) || !isSupportedFile(realPath)) {
+        throw new Error("Resolved path must be a supported source file inside the project root.");
+    }
+    const stats = await fs.promises.stat(realPath);
+    if (!stats.isFile()) throw new Error("Path must refer to a regular file.");
+    return fullPath;
 }
 
 function escapeFilterValue(value) {
@@ -415,7 +439,7 @@ function buildExplanation(query, filePath, textContent, score) {
     const normalizedQuery = String(query || "").toLowerCase();
     const normalizedPath = String(filePath || "").toLowerCase();
     const normalizedText = String(textContent || "").toLowerCase();
-    const queryTokens = normalizedQuery.split(/[^a-z0-9]+/).filter(Boolean);
+    const queryTokens = normalizedQuery.split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
 
     const matchedTokens = queryTokens.filter((token) => token.length >= 3 && (normalizedPath.includes(token) || normalizedText.includes(token)));
     const domainHints = ["procedural", "generator", "generate", "seed", "world", "system", "planner", "engine"].filter((token) => normalizedPath.includes(token) || normalizedText.includes(token));
@@ -436,7 +460,7 @@ function buildExplanation(query, filePath, textContent, score) {
 
 function rankSearchResults(query, results, excludePaths = [], includePaths = []) {
     const normalizedQuery = String(query || "").toLowerCase();
-    const queryTokens = normalizedQuery.split(/[^a-z0-9]+/).filter(Boolean);
+    const queryTokens = normalizedQuery.split(/[^\p{L}\p{N}_]+/u).filter(Boolean);
 
     const excludes = (Array.isArray(excludePaths) ? excludePaths : []).map(p => p.toLowerCase());
     const includes = (Array.isArray(includePaths) ? includePaths : []).map(p => p.toLowerCase());
@@ -487,188 +511,291 @@ function rankSearchResults(query, results, excludePaths = [], includePaths = [])
         .sort((a, b) => b.score - a.score);
 }
 
-function removeFileFromIndex(filePath) {
-    const resolvedPath = path.resolve(filePath);
+function checkZvecStatus(status, action) {
+    if (!status?.ok) throw new Error(`${action} failed: ${status?.message || status?.code || "unknown Zvec error"}`);
+}
+
+function emptyIndexManifest() {
+    return {
+        version: INDEX_MANIFEST_VERSION,
+        projectRoot: PROJECT_ROOT,
+        embeddingModel: EMBEDDING_MODEL,
+        embeddingDimensions: EMBEDDING_DIMENSIONS,
+        chunkSize: CHUNK_SIZE,
+        chunkOverlap: CHUNK_OVERLAP,
+        files: {},
+        lastReconciledAt: null
+    };
+}
+
+async function readIndexManifest() {
     try {
-        const col = ensureCollection();
-        col.deleteSync(`file_path == "${escapeFilterValue(resolvedPath)}"`);
-    } catch (err) {
-        console.error(`[Zvec Bridge] Error deleting from index ${resolvedPath}:`, err.message);
+        const parsed = JSON.parse(await fs.promises.readFile(INDEX_MANIFEST_FILE, "utf-8"));
+        return parsed.version === INDEX_MANIFEST_VERSION && parsed.files && typeof parsed.files === "object"
+            ? parsed
+            : null;
+    } catch {
+        return null;
     }
 }
 
-function yieldToEventLoop() {
-    return new Promise((resolve) => setImmediate(resolve));
+async function saveIndexManifest() {
+    const directory = path.dirname(INDEX_MANIFEST_FILE);
+    await fs.promises.mkdir(directory, { recursive: true });
+    const tempFile = `${INDEX_MANIFEST_FILE}.${process.pid}.tmp`;
+    await fs.promises.writeFile(tempFile, JSON.stringify(indexManifest, null, 2));
+    await fs.promises.rename(tempFile, INDEX_MANIFEST_FILE);
 }
 
-async function indexFile(filePath) {
+function enqueueIndexOperation(operation) {
+    const result = indexQueue.then(operation, operation);
+    indexQueue = result.catch(() => {});
+    return result;
+}
+
+async function removeFileFromIndexNow(filePath) {
     const resolvedPath = path.resolve(filePath);
+    const relativePath = path.relative(PROJECT_ROOT, resolvedPath).split(path.sep).join("/");
+    indexMetrics.lastStartedAt = new Date().toISOString();
     try {
-        const col = ensureCollection();
-
-        try {
-            col.deleteSync(`file_path == "${escapeFilterValue(resolvedPath)}"`);
-        } catch (e) {}
-
-        let exists = false;
-        try {
-            await fs.promises.access(resolvedPath);
-            exists = true;
-        } catch {}
-
-        if (!exists || !isSupportedFile(resolvedPath)) return;
-
-        const content = await fs.promises.readFile(resolvedPath, "utf-8");
-        if (!content.trim()) return;
-
-        const chunks = chunkText(content);
-        const ext = path.extname(resolvedPath).replace(".", "").toLowerCase() || "txt";
-        const relativePath = path.relative(PROJECT_ROOT, resolvedPath) || path.basename(resolvedPath);
-
-        for (let i = 0; i < chunks.length; i++) {
-            const chunk = chunks[i];
-            let vector;
-
-            try {
-                vector = await getEmbedding(chunk);
-            } catch (err) {
-                console.error(`[Zvec Bridge] Skipping chunk ${i + 1}/${chunks.length} for ${resolvedPath}:`, err.message);
-                continue;
-            }
-            
-            const safeId = crypto
-                .createHash("md5")
-                .update(`${relativePath}_${i}`)
-                .digest("hex");
-
-            const doc = {
-                id: safeId,
-                vectors: { "code_embedding": vector },
-                fields: {
-                    "text_content": chunk,
-                    "file_path": resolvedPath,
-                    "language": ext
-                }
-            };
-
-            if (typeof col.insertSync === 'function') {
-                col.insertSync(doc);
-            } else {
-                console.error(`[Zvec Bridge] Error: insertSync not found in the collection prototype.`);
-            }
-
-            await yieldToEventLoop();
+        checkZvecStatus(ensureCollection().deleteByFilterSync(`file_path = "${escapeFilterValue(resolvedPath)}"`), "Delete file");
+        if (indexManifest?.files[relativePath]) {
+            delete indexManifest.files[relativePath];
+            totalIndexedFiles = Object.keys(indexManifest.files).length;
+            indexMetrics.filesRemoved++;
+            await saveIndexManifest();
         }
+        indexMetrics.lastCompletedAt = new Date().toISOString();
+        indexMetrics.lastError = null;
+        return { ok: true };
     } catch (err) {
-        console.error(`[Zvec Bridge] Error indexing ${resolvedPath}:`, err.message);
+        indexMetrics.filesFailed++;
+        indexMetrics.lastError = err.message;
+        console.error(`[Zvec Bridge] Error deleting ${resolvedPath} from index:`, err.message);
+        return { ok: false, error: err.message };
     }
 }
 
-async function indexProject() {
-    totalIndexedFiles = 0;
-    try { await fs.promises.access(PROJECT_ROOT); } catch { return; }
+function removeFileFromIndex(filePath) {
+    return enqueueIndexOperation(() => removeFileFromIndexNow(filePath));
+}
 
+async function indexFileNow(filePath, { force = false } = {}) {
+    const resolvedPath = path.resolve(filePath);
+    const relativePath = path.relative(PROJECT_ROOT, resolvedPath).split(path.sep).join("/");
+    indexMetrics.lastStartedAt = new Date().toISOString();
+    try {
+        if (indexNeedsRebuild) {
+            throw new Error("Index integrity is uncertain; run initialize_project_knowledge to rebuild it.");
+        }
+        if (!isSupportedFile(resolvedPath)) return removeFileFromIndexNow(resolvedPath);
+
+        let content;
+        try {
+            await resolveProjectSource(resolvedPath);
+            content = await fs.promises.readFile(resolvedPath, "utf-8");
+        } catch (err) {
+            if (err.code === "ENOENT") return removeFileFromIndexNow(resolvedPath);
+            throw err;
+        }
+
+        const contentHash = crypto.createHash("sha256").update(content).digest("hex");
+        const priorEntry = indexManifest?.files[relativePath];
+        if (!force && priorEntry?.hash === contentHash) return { ok: true, skipped: true };
+
+        const chunks = content.trim() ? chunkText(content, CHUNK_SIZE, CHUNK_OVERLAP) : [];
+        const vectors = [];
+        for (let i = 0; i < chunks.length; i++) {
+            const vector = await getEmbedding(chunks[i]);
+            if (vector.length !== EMBEDDING_DIMENSIONS) {
+                throw new Error(`Embedding model returned ${vector.length} dimensions; expected ${EMBEDDING_DIMENSIONS}. Set ZVEC_EMBEDDING_DIMENSIONS to match the model.`);
+            }
+            vectors.push(vector);
+        }
+
+        const col = ensureCollection();
+        // Keep the previous file indexed until every new chunk has embedded successfully.
+        indexManifest.pendingFile = relativePath;
+        await saveIndexManifest();
+        checkZvecStatus(col.deleteByFilterSync(`file_path = "${escapeFilterValue(resolvedPath)}"`), "Replace file");
+        const ext = path.extname(resolvedPath).replace(".", "").toLowerCase() || "txt";
+        for (let i = 0; i < chunks.length; i++) {
+            const safeId = crypto.createHash("md5").update(`${relativePath}_${i}`).digest("hex");
+            checkZvecStatus(col.upsertSync({
+                id: safeId,
+                vectors: { code_embedding: vectors[i] },
+                fields: { text_content: chunks[i], file_path: resolvedPath, language: ext }
+            }), "Insert chunk");
+        }
+
+        if (chunks.length > 0) {
+            indexManifest.files[relativePath] = {
+                hash: contentHash,
+                chunks: chunks.length,
+                indexedAt: new Date().toISOString()
+            };
+        } else {
+            if (indexManifest.files[relativePath]) indexMetrics.filesRemoved++;
+            delete indexManifest.files[relativePath];
+        }
+        delete indexManifest.pendingFile;
+        totalIndexedFiles = Object.keys(indexManifest.files).length;
+        indexMetrics.filesUpdated++;
+        await saveIndexManifest();
+        indexMetrics.lastCompletedAt = new Date().toISOString();
+        indexMetrics.lastError = null;
+        return { ok: true, chunks: chunks.length };
+    } catch (err) {
+        indexMetrics.filesFailed++;
+        indexMetrics.lastError = err.message;
+        if (indexManifest?.pendingFile) indexNeedsRebuild = true;
+        console.error(`[Zvec Bridge] Error indexing ${resolvedPath}:`, err.message);
+        return { ok: false, error: err.message };
+    }
+}
+
+function indexFile(filePath, options = {}) {
+    return enqueueIndexOperation(() => indexFileNow(filePath, options));
+}
+
+async function collectProjectFiles() {
+    const files = [];
     const walk = async (dirPath) => {
         const entries = await fs.promises.readdir(dirPath, { withFileTypes: true });
         for (const entry of entries) {
             const entryPath = path.join(dirPath, entry.name);
             if (shouldIgnorePath(entryPath)) continue;
-
-            if (entry.isDirectory()) {
-                await walk(entryPath);
-            } else if (entry.isFile() && isSupportedFile(entryPath)) {
-                await indexFile(entryPath);
-            }
+            if (entry.isDirectory()) await walk(entryPath);
+            else if (entry.isFile() && isSupportedFile(entryPath)) files.push(entryPath);
         }
     };
-
     await walk(PROJECT_ROOT);
+    return files;
 }
 
-async function initializeKnowledgeBase(forceRebuild = false) {
-    const col = ensureCollection();
+async function initializeKnowledgeBaseNow(forceRebuild = false) {
+    let col = ensureCollection();
+    let currentDocCount = col.stats?.docCount ?? 0;
+    const failuresBefore = indexMetrics.filesFailed;
+    const existingManifest = await readIndexManifest();
+    const dimensionsChanged = existingManifest?.embeddingDimensions !== undefined
+        && existingManifest.embeddingDimensions !== EMBEDDING_DIMENSIONS;
+    if (dimensionsChanged && !forceRebuild) {
+        throw new Error("Embedding dimensions changed. Existing database was preserved; request force_rebuild to recreate it.");
+    }
+    if (dimensionsChanged) {
+        if (typeof col.closeSync === "function") col.closeSync();
+        collection = null;
+        removeBrokenCollectionStorage();
+        col = ensureCollection();
+        currentDocCount = col.stats?.docCount ?? 0;
+    }
+    const manifestCompatible = existingManifest
+        && existingManifest.projectRoot === PROJECT_ROOT
+        && existingManifest.embeddingModel === EMBEDDING_MODEL
+        && existingManifest.embeddingDimensions === EMBEDDING_DIMENSIONS
+        && existingManifest.chunkSize === CHUNK_SIZE
+        && existingManifest.chunkOverlap === CHUNK_OVERLAP;
+    const expectedDocuments = Object.values(existingManifest?.files || {}).reduce(
+        (sum, entry) => sum + (Number.isInteger(entry.chunks) ? entry.chunks : 0), 0
+    );
+    if (!forceRebuild && manifestCompatible && !existingManifest.pendingFile && currentDocCount !== expectedDocuments) {
+        indexNeedsRebuild = true;
+        throw new Error(`Index has ${currentDocCount} documents but the manifest expects ${expectedDocuments}. Existing data was preserved; request force_rebuild to reconcile.`);
+    }
+    const needsFullRebuild = forceRebuild
+        || !manifestCompatible
+        || Boolean(existingManifest?.pendingFile)
+        || (currentDocCount === 0 && Object.keys(existingManifest?.files || {}).length > 0);
 
-    if (forceRebuild) {
-        try {
-            col.deleteByFilterSync("1=1");
-        } catch (err) {
-            console.error("[Zvec Bridge] Could not clear the existing index:", err.message);
+    indexManifest = manifestCompatible ? existingManifest : emptyIndexManifest();
+    if (needsFullRebuild) {
+        checkZvecStatus(col.deleteByFilterSync('file_path != ""'), "Clear index");
+        indexManifest = emptyIndexManifest();
+        indexNeedsRebuild = false;
+        totalIndexedFiles = 0;
+        await saveIndexManifest();
+        if (!forceRebuild && currentDocCount > 0) {
+            console.error("[Zvec Bridge] Rebuilding the existing index to create or migrate its file manifest.");
         }
     }
 
-    console.error("[Zvec Bridge] Starting project indexing...");
-    await indexProject();
-        console.error(`[Zvec Bridge] Project indexing completed. Files indexed: ${totalIndexedFiles}`);
-    return { ok: true, dbFile: DB_FILE, projectRoot: PROJECT_ROOT, filesIndexed: totalIndexedFiles };
+    indexMetrics.lastStartedAt = new Date().toISOString();
+    console.error("[Zvec Bridge] Reconciling project files with the index...");
+    const projectFiles = await collectProjectFiles();
+    totalIndexedFiles = Object.keys(indexManifest.files).length;
+    const currentPaths = new Set(projectFiles.map((file) => path.relative(PROJECT_ROOT, file).split(path.sep).join("/")));
+
+    for (const filePath of projectFiles) {
+        const result = await indexFileNow(filePath);
+        if (!result.ok) continue;
+    }
+
+    for (const relativePath of Object.keys(indexManifest.files)) {
+        if (!currentPaths.has(relativePath)) {
+            await removeFileFromIndexNow(path.join(PROJECT_ROOT, relativePath));
+        }
+    }
+
+    totalIndexedFiles = Object.keys(indexManifest.files).length;
+    const filesFailed = indexMetrics.filesFailed - failuresBefore;
+    if (filesFailed === 0 && !indexNeedsRebuild) {
+        indexManifest.lastReconciledAt = new Date().toISOString();
+    }
+    await saveIndexManifest();
+    indexMetrics.lastCompletedAt = new Date().toISOString();
+    const result = {
+        ok: filesFailed === 0 && !indexNeedsRebuild,
+        dbFile: DB_FILE,
+        projectRoot: PROJECT_ROOT,
+        filesIndexed: totalIndexedFiles,
+        filesFailed
+    };
+    console.error(`[Zvec Bridge] Reconciliation completed. Indexed files: ${totalIndexedFiles}; failures: ${indexMetrics.filesFailed}.`);
+    return result;
+}
+
+function initializeKnowledgeBase(forceRebuild = false) {
+    return enqueueIndexOperation(() => initializeKnowledgeBaseNow(forceRebuild));
 }
 
 async function ensureKnowledgeReady(options = {}) {
     const { waitForCompletion = false, timeoutMs = 0 } = options;
 
-    const col = ensureCollection();
-    const docCount = col.stats?.docCount ?? 0;
-    const hasIndexedDocuments = docCount > 0;
+    ensureCollection();
     const shouldStartInitialization = !initializationStarted;
 
     if (shouldStartInitialization) {
-        if (!hasIndexedDocuments) {
-            const initPromise = runInitializationOnce(() => initializeKnowledgeBase(false));
-            if (!waitForCompletion) {
-                initPromise.catch((err) => {
-                    console.error("[Zvec Bridge] Error initializing knowledge base:", err.message);
-                });
-            }
-        } else {
-            initializationState = "ready";
-            initializationMessage = "Knowledge base already exists. Skipping re-index on startup.";
-            initializationStarted = true;
-            initializationPromise = Promise.resolve({ ok: true, dbFile: DB_FILE });
+        const initPromise = runInitializationOnce(() => initializeKnowledgeBase(false));
+        if (!waitForCompletion) {
+            initPromise.catch((err) => console.error("[Zvec Bridge] Error reconciling project index:", err.message));
         }
     }
 
     if (!waitForCompletion) {
-        if (initializationState === "failed") {
-            return { ready: false, status: "failed", message: initializationMessage };
-        }
-
-        if (initializationState === "initializing") {
-            if (hasIndexedDocuments) {
-                return {
-                    ready: true,
-                    status: "ready",
-                    message: "Knowledge base already exists and is being refreshed in the background."
-                };
-            }
-
-            return { ready: false, status: "initializing", message: initializationMessage };
-        }
-
-        return { ready: true, status: "ready", message: initializationMessage };
+        return {
+            ready: (initializationState === "ready" || initializationState === "ready_with_errors") && !indexNeedsRebuild,
+            status: initializationState,
+            message: initializationMessage
+        };
     }
 
     if (initializationPromise && timeoutMs > 0) {
+        let timeoutId;
         const timeoutPromise = new Promise((resolve) => {
-            setTimeout(() => {
-                if (hasIndexedDocuments) {
-                    resolve({
-                        ready: true,
-                        status: "ready",
-                        message: "Knowledge base already exists and is being refreshed in the background."
-                    });
-                    return;
-                }
-
-                resolve({ ready: false, status: "initializing", message: initializationMessage });
-            }, timeoutMs);
+            timeoutId = setTimeout(() => resolve({ ready: false, status: "initializing", message: initializationMessage }), timeoutMs);
         });
-
         const result = await Promise.race([
             initializationPromise
-                .then(() => ({ ready: true, status: "ready", message: "Knowledge base ready." }))
+                .then(() => ({
+                    ready: (initializationState === "ready" || initializationState === "ready_with_errors") && !indexNeedsRebuild,
+                    status: initializationState,
+                    message: initializationMessage
+                }))
                 .catch(() => ({ ready: false, status: "failed", message: initializationMessage })),
             timeoutPromise
         ]);
-
+        clearTimeout(timeoutId);
         return result;
     }
 
@@ -681,41 +808,70 @@ async function ensureKnowledgeReady(options = {}) {
         }
     }
 
-    return { ready: initializationState === "ready", status: initializationState, message: initializationMessage };
+    return {
+        ready: (initializationState === "ready" || initializationState === "ready_with_errors") && !indexNeedsRebuild,
+        status: initializationState,
+        message: initializationMessage
+    };
 }
 
 function startWatcher() {
-    const watcher = chokidar.watch(PROJECT_ROOT, {
+    if (fileWatcher) return fileWatcher;
+    fileWatcher = chokidar.watch(PROJECT_ROOT, {
         ignored: (p) => shouldIgnorePath(p),
         persistent: true,
+        followSymlinks: false,
         ignoreInitial: true,
         awaitWriteFinish: { stabilityThreshold: 300, pollInterval: 100 }
     });
 
     async function notifyResourceChanged(filePath) {
         const relativePath = path.relative(PROJECT_ROOT, filePath);
-        const notification = {
-            method: "notifications/resources/updated",
-            params: { uri: `zvec://file/${relativePath}` }
-        };
-
-        if (isDaemonMode) {
-            for (const [sid, transport] of sessionTransports) {
-                try { await transport.send(notification); } catch (err) {
-                    console.error(`[Zvec Bridge] Failed to notify session ${sid}:`, err.message);
-                }
-            }
-        } else if (serverTransport) {
-            try { await serverTransport.send(notification); } catch (err) {
+        if (!serverTransport) return;
+        for (const uri of [`zvec://file/${relativePath}`, "zvec://knowledge/status"]) {
+            if (!subscribedResources.has(uri)) continue;
+            try {
+                await serverTransport.send({
+                    method: "notifications/resources/updated",
+                    params: { uri }
+                });
+            } catch (err) {
                 console.error("[Zvec Bridge] Failed to send resource notification:", err.message);
             }
         }
     }
 
-    watcher
-        .on("add", (fp) => { if (isSupportedFile(fp)) { indexFile(fp); notifyResourceChanged(fp); } })
-        .on("change", (fp) => { if (isSupportedFile(fp)) { indexFile(fp); notifyResourceChanged(fp); } })
-        .on("unlink", (fp) => { if (isSupportedFile(fp)) { removeFileFromIndex(fp); notifyResourceChanged(fp); } });
+    const scheduleIndex = (filePath) => {
+        if (!isSupportedFile(filePath)) return;
+        const priorTimer = pendingFileTimers.get(filePath);
+        if (priorTimer) clearTimeout(priorTimer);
+        pendingFileTimers.set(filePath, setTimeout(() => {
+            pendingFileTimers.delete(filePath);
+            indexFile(filePath).then((result) => {
+                if (result.ok) return notifyResourceChanged(filePath);
+            }).catch((err) => {
+                console.error(`[Zvec Bridge] Watcher failed to index ${filePath}:`, err.message);
+            });
+        }, 200));
+    };
+    const scheduleRemoval = (filePath) => {
+        const priorTimer = pendingFileTimers.get(filePath);
+        if (priorTimer) clearTimeout(priorTimer);
+        pendingFileTimers.delete(filePath);
+        removeFileFromIndex(filePath).then(() => notifyResourceChanged(filePath));
+    };
+
+    fileWatcher
+        .on("ready", () => { watcherReady = true; })
+        .on("add", scheduleIndex)
+        .on("change", scheduleIndex)
+        .on("unlink", scheduleRemoval)
+        .on("error", (err) => {
+            watcherError = err.message;
+            indexMetrics.lastError = err.message;
+            console.error("[Zvec Bridge] File watcher error:", err.message);
+        });
+    return fileWatcher;
 }
 
 function getProjectInfo() {
@@ -724,6 +880,7 @@ function getProjectInfo() {
         root: PROJECT_ROOT,
         dbFile: DB_FILE,
         embeddingModel: EMBEDDING_MODEL,
+        embeddingDimensions: EMBEDDING_DIMENSIONS,
         allowedExtensions: ALLOWED_EXTENSIONS,
         ignoredDirs: IGNORED_DIRS,
         excludedFileCount: EXCLUDED_FILE_NAMES.size,
@@ -764,8 +921,70 @@ function getProjectInfo() {
             }
         } catch { info.projectType = "Unknown"; }
     }
-    try { info.gitRemote = execSync('git remote get-url origin', { cwd: PROJECT_ROOT, encoding: 'utf-8', timeout: 3000 }).trim(); } catch {}
+    try {
+        const remote = execSync('git remote get-url origin', { cwd: PROJECT_ROOT, encoding: 'utf-8', timeout: 3000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+        info.gitRemote = remote.replace(/(\/\/)[^/@]+@/, '$1');
+    } catch {}
     return info;
+}
+
+async function searchProjectKnowledge(query, { topK = 15, excludePaths = [], includePaths = [] } = {}) {
+    const startedAt = performance.now();
+    try {
+        if (indexNeedsRebuild) throw new Error("Index integrity is uncertain; rebuild the knowledge base before searching.");
+        const queryVector = await getEmbedding(query, 15000);
+        if (queryVector.length !== EMBEDDING_DIMENSIONS) {
+            throw new Error(`Embedding model returned ${queryVector.length} dimensions; expected ${EMBEDDING_DIMENSIONS}.`);
+        }
+
+        const response = await ensureCollection().query({
+            fieldName: "code_embedding",
+            vector: queryVector,
+            topk: topK
+        });
+        let results = [];
+        if (Array.isArray(response)) results = response;
+        else if (response?.rows) results = response.rows;
+        else if (response?.results) results = response.results;
+        else if (response?.documents) results = response.documents;
+        else console.error("[Zvec Bridge] Unknown query response structure:", JSON.stringify(response));
+
+        const allowed = await Promise.all(results.map(async (result) => {
+            try {
+                await resolveProjectSource(result.fields?.file_path);
+                return result;
+            } catch {
+                return null;
+            }
+        }));
+        const ranked = rankSearchResults(query, allowed.filter(Boolean), excludePaths, includePaths);
+        searchMetrics.lastResultCount = ranked.length;
+        if (ranked.length === 0) searchMetrics.emptyCount++;
+        return ranked;
+    } catch (err) {
+        searchMetrics.errorCount++;
+        throw err;
+    } finally {
+        const durationMs = performance.now() - startedAt;
+        searchMetrics.count++;
+        searchMetrics.totalDurationMs += durationMs;
+        searchMetrics.maxDurationMs = Math.max(searchMetrics.maxDurationMs, durationMs);
+        searchMetrics.lastSearchAt = new Date().toISOString();
+    }
+}
+
+function getRuntimeMetrics() {
+    return {
+        search: {
+            ...searchMetrics,
+            averageDurationMs: searchMetrics.count === 0
+                ? 0
+                : Number((searchMetrics.totalDurationMs / searchMetrics.count).toFixed(2))
+        },
+        indexing: { ...indexMetrics },
+        watcherActive: Boolean(fileWatcher) && watcherReady && !watcherError,
+        watcherError
+    };
 }
 
 const server = new Server({
@@ -774,7 +993,7 @@ const server = new Server({
 }, {
     capabilities: {
         tools: {},
-        resources: {},
+        resources: { subscribe: true },
         prompts: {},
         completions: {},
         logging: {}
@@ -785,7 +1004,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: [
         {
             name: "search_project_knowledge",
-            description: "Semantic search through the indexed project codebase. Returns relevant code snippets with file paths and explanations. Use this as the first step before any broad repository search.",
+            description: "Search the indexed project codebase first to find relevant snippets compactly. If it returns no useful results, continue with the harness's normal text-search tools.",
             inputSchema: {
                 type: "object",
                 properties: {
@@ -844,28 +1063,17 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
             return { content: [{ type: "text", text: readiness.message || "Knowledge base is still initializing. Please retry shortly." }] };
         }
 
-        let queryVector;
-        try { queryVector = await getEmbedding(query, 15000); } catch (err) {
-            console.error("[Zvec Bridge] Error preparing query vector:", err);
-            return { content: [{ type: "text", text: "Knowledge base is still warming up. The embedding model is loading; please retry shortly." }] };
+        let ranked;
+        try {
+            ranked = await searchProjectKnowledge(query, {
+                topK: 15,
+                excludePaths,
+                includePaths
+            });
+        } catch (err) {
+            console.error("[Zvec Bridge] Search failed:", err);
+            return { isError: true, content: [{ type: "text", text: `Project index search failed: ${err.message}. Continue with the harness's normal text-search tools.` }] };
         }
-
-        const response = await ensureCollection().query({
-            fieldName: "code_embedding", vector: queryVector, topk: 15
-        });
-
-        let results = [];
-        if (Array.isArray(response)) results = response;
-        else if (response?.rows) results = response.rows;
-        else if (response?.results) results = response.results;
-        else if (response?.documents) results = response.documents;
-        else console.error("[Zvec Bridge] Unknown query response structure:", JSON.stringify(response));
-
-        if (results.length === 0) {
-            return { content: [{ type: "text", text: "Nothing found in the Zvec codebase." }] };
-        }
-
-        const ranked = rankSearchResults(query, results, excludePaths, includePaths);
         const formatted = ranked.map(res => `
 ---
 File: ${res.fields?.file_path || 'Unknown'}
@@ -880,7 +1088,10 @@ ${res.fields?.text_content || ''}
     if (name === "initialize_project_knowledge") {
         const forceRebuild = args?.force_rebuild === true;
         const result = await rerunInitialization(() => initializeKnowledgeBase(forceRebuild));
-        return { content: [{ type: "text", text: `Knowledge base initialized at ${result.dbFile}. Files indexed: ${result.filesIndexed}` }] };
+        const errorSummary = result.filesFailed > 0
+            ? ` Files with errors: ${result.filesFailed}.`
+            : (result.ok === false ? " Index integrity is uncertain; run a forced rebuild." : "");
+        return { isError: !result.ok, content: [{ type: "text", text: `Knowledge base reconciled at ${result.dbFile}. Files indexed: ${result.filesIndexed}.${errorSummary}` }] };
     }
 
     if (name === "index_file") {
@@ -889,9 +1100,13 @@ ${res.fields?.text_content || ''}
             return { content: [{ type: "text", text: "Empty file_path." }] };
         }
         const fullPath = path.resolve(PROJECT_ROOT, filePathArg);
-        if (!fs.existsSync(fullPath)) return { content: [{ type: "text", text: `File not found: ${fullPath}` }] };
-        if (!isSupportedFile(fullPath)) return { content: [{ type: "text", text: `File format/name not supported: ${fullPath}` }] };
-        await indexFile(fullPath);
+        try { await resolveProjectSource(fullPath); } catch (err) {
+            return { isError: true, content: [{ type: "text", text: `Cannot index file: ${err.message}` }] };
+        }
+        const readiness = await ensureKnowledgeReady({ waitForCompletion: true });
+        if (!readiness.ready) return { content: [{ type: "text", text: readiness.message || "Knowledge base is not ready." }] };
+        const result = await indexFile(fullPath, { force: true });
+        if (!result.ok) return { isError: true, content: [{ type: "text", text: `Failed to index ${filePathArg}: ${result.error}` }] };
         return { content: [{ type: "text", text: `Successfully indexed: ${filePathArg}` }] };
     }
 
@@ -904,7 +1119,10 @@ ${res.fields?.text_content || ''}
             docCount: stats?.docCount ?? 0,
             indexCompleteness: stats?.indexCompleteness ?? {},
             initializationState,
-            totalIndexedFiles
+            totalIndexedFiles,
+            indexLastReconciledAt: indexManifest?.lastReconciledAt ?? null,
+            indexNeedsRebuild,
+            metrics: getRuntimeMetrics()
         };
         return { content: [{ type: "text", text: JSON.stringify(statusInfo, null, 2) }] };
     }
@@ -963,7 +1181,10 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
             exists: fs.existsSync(DB_FILE),
             docCount: stats?.docCount ?? 0,
             initializationState,
-            totalIndexedFiles
+            totalIndexedFiles,
+            indexLastReconciledAt: indexManifest?.lastReconciledAt ?? null,
+            indexNeedsRebuild,
+            metrics: getRuntimeMetrics()
         };
         return {
             contents: [{ uri, mimeType: "application/json", text: JSON.stringify(status, null, 2) }]
@@ -973,7 +1194,7 @@ server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
     if (uri.startsWith("zvec://file/")) {
         const filePath = decodeURIComponent(uri.slice("zvec://file/".length));
         const fullPath = path.resolve(PROJECT_ROOT, filePath);
-        if (!fs.existsSync(fullPath)) throw new Error(`File not found: ${filePath}`);
+        await resolveProjectSource(fullPath);
         const content = await fs.promises.readFile(fullPath, "utf-8");
         return {
             contents: [{ uri, mimeType: "text/plain", text: content }]
@@ -1029,12 +1250,10 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
         if (!readiness.ready) {
             return { messages: [{ role: "user", content: { type: "text", text: `Knowledge base is initializing. Please retry shortly to explore: ${topic}` } }] };
         }
-        let queryVector;
-        try { queryVector = await getEmbedding(`project structure ${topic}`, 15000); } catch {
+        let results;
+        try { results = await searchProjectKnowledge(`project structure ${topic}`, { topK: 5 }); } catch {
             return { messages: [{ role: "user", content: { type: "text", text: "Embedding model still loading. Please retry shortly." } }] };
         }
-        const response = await ensureCollection().query({ fieldName: "code_embedding", vector: queryVector, topk: 5 });
-        let results = Array.isArray(response) ? response : response?.rows || response?.results || response?.documents || [];
         const fileList = results.map(r => r.fields?.file_path).filter(Boolean).join("\n");
         return {
             messages: [{
@@ -1051,13 +1270,10 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
         if (!readiness.ready) {
             return { messages: [{ role: "user", content: { type: "text", text: "Knowledge base is initializing. Please retry shortly." } }] };
         }
-        let queryVector;
-        try { queryVector = await getEmbedding(snippet, 15000); } catch {
+        let ranked;
+        try { ranked = await searchProjectKnowledge(snippet, { topK: 10 }); } catch {
             return { messages: [{ role: "user", content: { type: "text", text: "Embedding model still loading. Please retry shortly." } }] };
         }
-        const response = await ensureCollection().query({ fieldName: "code_embedding", vector: queryVector, topk: 10 });
-        let results = Array.isArray(response) ? response : response?.rows || response?.results || response?.documents || [];
-        const ranked = rankSearchResults(snippet, results);
         const found = ranked.slice(0, 5).map(r => `File: ${r.fields?.file_path}\nCode:\n${r.fields?.text_content}`).join("\n---\n");
         return {
             messages: [{
@@ -1072,7 +1288,10 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
         if (!filePath) return { messages: [{ role: "user", content: { type: "text", text: "Please provide a file path." } }] };
         const fullPath = path.resolve(PROJECT_ROOT, filePath);
         let content = "";
-        try { content = await fs.promises.readFile(fullPath, "utf-8"); } catch {
+        try {
+            await resolveProjectSource(fullPath);
+            content = await fs.promises.readFile(fullPath, "utf-8");
+        } catch {
             return { messages: [{ role: "user", content: { type: "text", text: `Could not read file: ${filePath}` } }] };
         }
         return {
@@ -1089,12 +1308,10 @@ server.setRequestHandler(GetPromptRequestSchema, async (request) => {
         if (!readiness.ready) {
             return { messages: [{ role: "user", content: { type: "text", text: "Knowledge base is initializing. Please retry shortly." } }] };
         }
-        let queryVector;
-        try { queryVector = await getEmbedding(`error handling logging ${errorDesc}`, 15000); } catch {
+        let results;
+        try { results = await searchProjectKnowledge(`error handling logging ${errorDesc}`, { topK: 5 }); } catch {
             return { messages: [{ role: "user", content: { type: "text", text: "Embedding model still loading. Please retry shortly." } }] };
         }
-        const response = await ensureCollection().query({ fieldName: "code_embedding", vector: queryVector, topk: 5 });
-        let results = Array.isArray(response) ? response : response?.rows || response?.results || response?.documents || [];
         const found = results.map(r => `File: ${r.fields?.file_path}\n${r.fields?.text_content}`).join("\n---\n");
         return {
             messages: [{
@@ -1123,12 +1340,7 @@ server.setRequestHandler(CompleteRequestSchema, async (request) => {
             const stats = col.stats;
             if (stats?.docCount > 0) {
                 try {
-                    const response = await col.query({
-                        fieldName: "code_embedding",
-                        vector: await getEmbedding(argument?.value || "", 5000),
-                        topk: 10
-                    });
-                    const results = Array.isArray(response) ? response : response?.rows || [];
+                    const results = await searchProjectKnowledge(argument?.value || "", { topK: 10 });
                     values = results.map(r => r.fields?.file_path).filter(Boolean);
                 } catch {}
             }
@@ -1138,12 +1350,7 @@ server.setRequestHandler(CompleteRequestSchema, async (request) => {
             const col = ensureCollection();
             if (col.stats?.docCount > 0) {
                 try {
-                    const response = await col.query({
-                        fieldName: "code_embedding",
-                        vector: await getEmbedding(argument?.value || "", 5000),
-                        topk: 10
-                    });
-                    const results = Array.isArray(response) ? response : response?.rows || [];
+                    const results = await searchProjectKnowledge(argument?.value || "", { topK: 10 });
                     values = results.map(r => r.fields?.file_path).filter(Boolean);
                 } catch {}
             }
@@ -1185,270 +1392,50 @@ server.setRequestHandler(UnsubscribeRequestSchema, async (request) => {
     return {};
 });
 
-// ─── DAEMON MODE ────────────────────────────────────────────────────────────
-
-function readDaemonLock() {
-    try {
-        const data = fs.readFileSync(DAEMON_LOCK_FILE, "utf-8");
-        const parsed = JSON.parse(data);
-        if (parsed && parsed.pid && parsed.port) return parsed;
-    } catch {}
-    return null;
-}
-
-function writeDaemonLock(port) {
-    const dir = path.dirname(DAEMON_LOCK_FILE);
-    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(DAEMON_LOCK_FILE, JSON.stringify({ pid: process.pid, port }));
-}
-
-function removeDaemonLock() {
-    try { fs.rmSync(DAEMON_LOCK_FILE, { force: true }); } catch {}
-}
-
-function scheduleShutdown() {
-    if (idleTimeout) clearTimeout(idleTimeout);
-    idleTimeout = setTimeout(() => {
-        const count = sessionTransports.size;
-        if (count > 0) {
-            console.error(`[Zvec Bridge] Cancel shutdown — ${count} client(s) still connected`);
-            return;
-        }
-        console.error(`[Zvec Bridge] Idle timeout — ${DAEMON_IDLE_TIMEOUT_MS}ms with 0 clients. Shutting down.`);
-        removeDaemonLock();
-        process.exit(0);
-    }, DAEMON_IDLE_TIMEOUT_MS);
-    idleTimeout.unref();
-}
-
-function cancelShutdown() {
-    if (idleTimeout) { clearTimeout(idleTimeout); idleTimeout = null; }
-}
-
-async function startDaemon(port) {
-    isDaemonMode = true;
-
-    const existing = readDaemonLock();
-    if (existing) {
-        try {
-            process.kill(existing.pid, 0);
-            console.error(`[Zvec Bridge] Daemon already running on port ${existing.port} (PID ${existing.pid}).`);
-            process.exit(1);
-        } catch {
-            console.error(`[Zvec Bridge] Removing stale lock file from PID ${existing.pid}.`);
-            removeDaemonLock();
-        }
-    }
-
-    // Init knowledge base and watcher once
-    await ensureKnowledgeReady({ waitForCompletion: false });
-    startWatcher();
-
-    const httpServer = http.createServer(async (req, res) => {
-        const url = new URL(req.url, `http://localhost:${port}`);
-
-        if (req.method === "GET" && url.pathname === "/sse") {
-            const transport = new SSEServerTransport("/message", res);
-            const sessionId = transport.sessionId;
-            sessionTransports.set(sessionId, transport);
-            cancelShutdown();
-
-            transport.onclose = () => {
-                sessionTransports.delete(sessionId);
-                console.error(`[Zvec Bridge] Client ${sessionId} disconnected (${sessionTransports.size} remaining)`);
-                if (sessionTransports.size === 0) scheduleShutdown();
-            };
-
-            try {
-                await server.connect(transport);
-            } catch (err) {
-                console.error(`[Zvec Bridge] Error connecting SSE transport for ${sessionId}:`, err);
-                sessionTransports.delete(sessionId);
-            }
-            return;
-        }
-
-        if (req.method === "POST" && url.pathname === "/message") {
-            const sessionId = url.searchParams.get("sessionId");
-            if (!sessionId) {
-                res.writeHead(400);
-                res.end("Missing sessionId");
-                return;
-            }
-            const transport = sessionTransports.get(sessionId);
-            if (!transport) {
-                res.writeHead(404);
-                res.end("Session not found");
-                return;
-            }
-            await transport.handlePostMessage(req, res);
-            return;
-        }
-
-        if (req.method === "GET" && url.pathname === "/health") {
-            res.writeHead(200, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({
-                pid: process.pid,
-                port,
-                clients: sessionTransports.size,
-                status: initializationState,
-                db: fs.existsSync(DB_FILE),
-                uptime: process.uptime()
-            }));
-            return;
-        }
-
-        res.writeHead(404);
-        res.end("Not found");
-    });
-
-    const shutdown = () => {
-        console.error("[Zvec Bridge] Daemon shutting down...");
-        removeDaemonLock();
-        for (const [sid, transport] of sessionTransports) {
-            transport.close().catch(() => {});
-        }
-        httpServer.close(() => process.exit(0));
-    };
-
-    process.on("SIGTERM", shutdown);
-    process.on("SIGINT", shutdown);
-
-    httpServer.listen(port, "127.0.0.1", () => {
-        writeDaemonLock(port);
-        console.error(`[Zvec Bridge] Daemon ready on http://127.0.0.1:${port} (PID ${process.pid})`);
-    });
-}
-
-// ─── PROXY MODE ─────────────────────────────────────────────────────────────
-
-async function startProxy(port) {
-    const url = new URL(`http://127.0.0.1:${port}/sse`);
-
-    // Use SSEClientTransport from SDK
-    const { SSEClientTransport } = await import("@modelcontextprotocol/sdk/client/sse.js");
-    const transport = new SSEClientTransport(url);
-
-    transport.onmessage = (message) => {
-        const line = JSON.stringify(message);
-        process.stdout.write(line + "\n");
-    };
-
-    transport.onerror = (err) => {
-        console.error("[Zvec Proxy] SSE error:", err.message);
-        process.exit(1);
-    };
-
-    transport.onclose = () => {
-        process.exit(0);
-    };
-
-    await transport.start();
-
-    // Relay stdin JSON-RPC → daemon
-    const rl = (await import("readline")).createInterface({ input: process.stdin });
-    for await (const line of rl) {
-        if (!line.trim()) continue;
-        try {
-            const message = JSON.parse(line);
-            await transport.send(message);
-        } catch (err) {
-            console.error("[Zvec Proxy] Error forwarding message:", err.message);
-        }
-    }
-
-    await transport.close();
-    process.exit(0);
-}
-
 // ─── MAIN ───────────────────────────────────────────────────────────────────
 
-async function spawnDaemon(port) {
-    return new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [process.argv[1], "--daemon", "--port", String(port), ...process.argv.slice(2).filter(a => a !== "--daemon" && a !== "--port" && !/^\d+$/.test(a) && a !== String(port))], {
-            stdio: "ignore",
-            detached: true
-        });
-        child.unref();
+async function shutdown({ closeTransport = false, exitProcess = false } = {}) {
+    if (shuttingDown) return;
+    shuttingDown = true;
 
-        // Wait for lock file to appear
-        let attempts = 0;
-        const interval = setInterval(() => {
-            attempts++;
-            const lock = readDaemonLock();
-            if (lock && lock.port === port) {
-                clearInterval(interval);
-                console.error(`[Zvec Bridge] Daemon started (PID ${lock.pid})`);
-                resolve(lock);
-            }
-            if (attempts > 20) {
-                clearInterval(interval);
-                reject(new Error("Daemon start timeout"));
-            }
-        }, 200);
-    });
-}
+    for (const timer of pendingFileTimers.values()) clearTimeout(timer);
+    pendingFileTimers.clear();
+    if (fileWatcher) {
+        await fileWatcher.close().catch(() => {});
+        fileWatcher = null;
+    }
+    await indexQueue.catch(() => {});
 
-function findFreePort() {
-    return new Promise((resolve) => {
-        const srv = http.createServer();
-        srv.listen(0, "127.0.0.1", () => {
-            const port = srv.address().port;
-            srv.close(() => resolve(port));
-        });
-        srv.on("error", () => resolve(3100)); // fallback
-    });
+    if (closeTransport) {
+        try { await server.close(); } catch {}
+    }
+    if (collection && typeof collection.closeSync === "function") {
+        try { collection.closeSync(); } catch (err) {
+            console.error("[Zvec Bridge] Error closing the Zvec collection:", err.message);
+        }
+        collection = null;
+    }
+    if (exitProcess) process.exit(0);
 }
 
 async function main() {
     registerProcessHandlers();
-    console.error(`[Zvec Bridge] Start. DB: ${DB_FILE}`);
+    console.error(`[Zvec Bridge] Start. Project: ${PROJECT_ROOT}`);
+    console.error(`[Zvec Bridge] Database: ${DB_FILE}`);
     console.error(`[Zvec Bridge] Extensions: ${ALLOWED_EXTENSIONS.join(", ")}`);
-    console.error(`[Zvec Bridge] Model: ${EMBEDDING_MODEL}`);
+    console.error(`[Zvec Bridge] Model: ${EMBEDDING_MODEL} (${EMBEDDING_DIMENSIONS} dimensions)`);
 
-    const args = process.argv.slice(2);
-    const daemonIdx = args.indexOf("--daemon");
-    const isDaemonRequested = daemonIdx !== -1;
+    const transport = new StdioServerTransport();
+    serverTransport = transport;
+    transport.onclose = () => { void shutdown(); };
+    process.stdin.once("end", () => { void shutdown({ closeTransport: true }); });
+    process.once("SIGTERM", () => { void shutdown({ closeTransport: true, exitProcess: true }); });
+    process.once("SIGINT", () => { void shutdown({ closeTransport: true, exitProcess: true }); });
 
-    if (isDaemonRequested) {
-        const portIdx = args.indexOf("--port");
-        const port = portIdx !== -1 ? parseInt(args[portIdx + 1], 10) : 3100;
-        if (isNaN(port) || port < 1 || port > 65535) {
-            console.error("[Zvec Bridge] Invalid port. Usage: --daemon --port <number>");
-            process.exit(1);
-        }
-        await startDaemon(port);
-        return;
-    }
-
-    // Auto-detect or start daemon
-    let daemonInfo = readDaemonLock();
-    if (daemonInfo) {
-        try {
-            process.kill(daemonInfo.pid, 0);
-            console.error(`[Zvec Bridge] Daemon found on port ${daemonInfo.port} (PID ${daemonInfo.pid}). Connecting via proxy.`);
-            await startProxy(daemonInfo.port);
-            return;
-        } catch {
-            console.error(`[Zvec Bridge] Stale daemon lock (PID ${daemonInfo.pid}). Starting new daemon.`);
-            removeDaemonLock();
-        }
-    }
-
-    // No daemon — spawn one automatically on a free port
-    const port = await findFreePort();
-    console.error(`[Zvec Bridge] No daemon running. Starting one on port ${port}...`);
-    try {
-        daemonInfo = await spawnDaemon(port);
-        await startProxy(daemonInfo.port);
-    } catch (err) {
-        console.error(`[Zvec Bridge] ${err.message}. Falling back to legacy stdio mode.`);
-        const transport = new StdioServerTransport();
-        serverTransport = transport;
-        await server.connect(transport);
-        await ensureKnowledgeReady({ waitForCompletion: false });
-        startWatcher();
-    }
+    await server.connect(transport);
+    await ensureKnowledgeReady({ waitForCompletion: false });
+    if (shuttingDown) return;
+    startWatcher();
 }
 
 if (process.env.ZVEC_MCP_SKIP_MAIN !== "1") {
@@ -1458,4 +1445,17 @@ if (process.env.ZVEC_MCP_SKIP_MAIN !== "1") {
     });
 }
 
-export { ensureCollection, isSupportedFile, shouldIgnorePath, ensureKnowledgeReady, initializeKnowledgeBase, rankSearchResults, runInitializationOnce, startWatcher };
+export {
+    ensureCollection,
+    isSupportedFile,
+    shouldIgnorePath,
+    ensureKnowledgeReady,
+    initializeKnowledgeBase,
+    rankSearchResults,
+    runInitializationOnce,
+    searchProjectKnowledge,
+    startWatcher,
+    collectProjectFiles,
+    resolveProjectSource,
+    chunkText
+};

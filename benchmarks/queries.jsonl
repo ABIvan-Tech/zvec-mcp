@@ -1,0 +1,8 @@
+{"id":"startup-reconciliation","query":"How does the bridge detect changed project files at startup and avoid embedding files whose contents are unchanged?","relevant":{"zvec-mcp-bridge.js":3}}
+{"id":"watcher-events","query":"Where are source file add, change, and delete events watched and applied to the index?","relevant":{"zvec-mcp-bridge.js":3}}
+{"id":"search-ranking","query":"How are vector search candidates filtered, ranked, and given an explanation?","relevant":{"zvec-mcp-bridge.js":3,"tests/search-ranking.test.mjs":2}}
+{"id":"filtering","query":"Which files and directories are excluded from indexing, and how are supported source extensions checked?","relevant":{"zvec-mcp-bridge.js":3,"tests/file-filtering.test.mjs":2}}
+{"id":"broken-database-recovery","query":"How does the bridge recover when the Zvec database is damaged or cannot be opened?","relevant":{"zvec-mcp-bridge.js":3,"tests/bridge-recovery.test.mjs":2}}
+{"id":"initialization-readiness","query":"How does a caller check whether the first project indexing pass is still running or has completed?","relevant":{"zvec-mcp-bridge.js":3,"tests/initialization-wait.test.mjs":2,"tests/collection-ready.test.mjs":2}}
+{"id":"import-side-effects","query":"Does importing the server module create or modify a project knowledge database?","relevant":{"tests/import-side-effects.test.mjs":3,"zvec-mcp-bridge.js":1}}
+{"id":"mcp-tools","query":"Where are MCP tool names, input schemas, and search response snippets defined?","relevant":{"zvec-mcp-bridge.js":3}}

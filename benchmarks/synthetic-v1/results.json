@@ -1,0 +1,2509 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "synthetic-v1",
+  "corpusSha256": "7b66d1a37ffe4b3bfd231c5f559cc28a11318d8081e498ca1c6f3d37f29fbf05",
+  "querySha256": "07988681be865ecd35eb515d92dd02489e61509307c5c40a980c1bc28f070f37",
+  "generatedAt": "2026-11-30T20:19:29.759Z",
+  "environment": {
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "modelOnnxSha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+    "dimensions": 384,
+    "node": "v24.22.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "logicalCpus": 10,
+    "memoryBytes": 34359738368,
+    "transformers": "4.3.2",
+    "zvec": "0.5.0",
+    "cache": "Fresh temporary index; model.onnx present in Transformers cache before indexing. One untimed vector query warm-up; OS cache uncontrolled."
+  },
+  "documentCount": 18,
+  "queryCount": 40,
+  "indexingMs": 254.778833,
+  "indexBytes": 5328402,
+  "methods": {
+    "lexical": {
+      "summary": {
+        "recall@5": 0.975,
+        "recall@10": 1,
+        "mrr@10": 0.8372916666666667,
+        "latencyP50Ms": 0.08266600000001745,
+        "latencyP95Ms": 0.24533300000001645
+      },
+      "perQuery": [
+        {
+          "id": "auth-semantic",
+          "latencyMs": 4.588041999999973,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/session.js",
+            "src/crypto.js",
+            "src/cache.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "auth-symbol",
+          "latencyMs": 0.09024999999996908,
+          "rankedFiles": [
+            "src/search.js",
+            "src/auth.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "session-semantic",
+          "latencyMs": 0.08995799999996734,
+          "rankedFiles": [
+            "src/session.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "session-symbol",
+          "latencyMs": 0.036207999999987805,
+          "rankedFiles": [
+            "src/session.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "rate-limit-semantic",
+          "latencyMs": 0.13345799999996188,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/rate-limit.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/json.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/scheduler.js",
+            "src/validation.js",
+            "src/auth.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "rate-limit-symbol",
+          "latencyMs": 0.03204099999999244,
+          "rankedFiles": [
+            "src/search.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "retry-semantic",
+          "latencyMs": 0.1396670000000313,
+          "rankedFiles": [
+            "src/retry.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "retry-symbol",
+          "latencyMs": 0.04174999999997908,
+          "rankedFiles": [
+            "src/retry.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "cache-semantic",
+          "latencyMs": 0.11120899999997391,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/session.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "cache-symbol",
+          "latencyMs": 0.03762499999999136,
+          "rankedFiles": [
+            "src/search.js",
+            "src/cache.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "queue-semantic",
+          "latencyMs": 0.24533300000001645,
+          "rankedFiles": [
+            "src/json.js",
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/image.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/email.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/auth.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "queue-symbol",
+          "latencyMs": 0.06129199999998036,
+          "rankedFiles": [
+            "src/queue.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "scheduler-semantic",
+          "latencyMs": 0.09249999999997272,
+          "rankedFiles": [
+            "src/queue.js",
+            "src/storage.js",
+            "src/email.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/validation.js",
+            "src/auth.js",
+            "src/image.js"
+          ],
+          "recall5": 0,
+          "recall10": 1,
+          "rr10": 0.125
+        },
+        {
+          "id": "scheduler-symbol",
+          "latencyMs": 0.029458000000033735,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "csv-semantic",
+          "latencyMs": 0.10575000000000045,
+          "rankedFiles": [
+            "src/csv.js",
+            "src/validation.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/auth.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "csv-symbol",
+          "latencyMs": 0.027415999999959695,
+          "rankedFiles": [
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "json-semantic",
+          "latencyMs": 0.18379199999998264,
+          "rankedFiles": [
+            "src/json.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "json-symbol",
+          "latencyMs": 0.0595000000000141,
+          "rankedFiles": [
+            "src/search.js",
+            "src/json.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "image-semantic",
+          "latencyMs": 0.08266600000001745,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/email.js",
+            "src/image.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.3333333333333333
+        },
+        {
+          "id": "image-symbol",
+          "latencyMs": 0.02604100000002063,
+          "rankedFiles": [
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "email-semantic",
+          "latencyMs": 0.06037500000002183,
+          "rankedFiles": [
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "email-symbol",
+          "latencyMs": 0.027040999999996984,
+          "rankedFiles": [
+            "src/email.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "search-semantic",
+          "latencyMs": 0.17445899999995618,
+          "rankedFiles": [
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "search-symbol",
+          "latencyMs": 0.06579099999999016,
+          "rankedFiles": [
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "storage-semantic",
+          "latencyMs": 0.08491599999996424,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/storage.js",
+            "src/email.js",
+            "src/image.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.2
+        },
+        {
+          "id": "storage-symbol",
+          "latencyMs": 0.026957999999922322,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "backup-semantic",
+          "latencyMs": 0.2479999999999336,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/email.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/image.js",
+            "src/queue.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/validation.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.3333333333333333
+        },
+        {
+          "id": "backup-symbol",
+          "latencyMs": 0.07779200000004494,
+          "rankedFiles": [
+            "src/backup.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "metrics-semantic",
+          "latencyMs": 0.23258300000009058,
+          "rankedFiles": [
+            "src/metrics.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/json.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "metrics-symbol",
+          "latencyMs": 0.0796659999999747,
+          "rankedFiles": [
+            "src/metrics.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "validation-semantic",
+          "latencyMs": 0.07916599999998652,
+          "rankedFiles": [
+            "src/email.js",
+            "src/validation.js",
+            "src/cache.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "validation-symbol",
+          "latencyMs": 0.0326670000000604,
+          "rankedFiles": [
+            "src/validation.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "crypto-semantic",
+          "latencyMs": 0.08787500000005366,
+          "rankedFiles": [
+            "src/crypto.js",
+            "src/auth.js",
+            "src/storage.js",
+            "src/email.js",
+            "src/image.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "crypto-symbol",
+          "latencyMs": 0.030833000000029642,
+          "rankedFiles": [
+            "src/crypto.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "upload-semantic",
+          "latencyMs": 0.08237499999995634,
+          "rankedFiles": [
+            "src/upload.js",
+            "src/auth.js",
+            "src/cache.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/validation.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "upload-symbol",
+          "latencyMs": 0.11283400000002075,
+          "rankedFiles": [
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-password",
+          "latencyMs": 0.08720800000003237,
+          "rankedFiles": [
+            "src/crypto.js",
+            "src/cache.js",
+            "src/auth.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/validation.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-file",
+          "latencyMs": 0.08679200000005949,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/email.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-tasks",
+          "latencyMs": 0.08437499999990905,
+          "rankedFiles": [
+            "src/queue.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-email",
+          "latencyMs": 0.09333300000002964,
+          "rankedFiles": [
+            "src/email.js",
+            "src/validation.js",
+            "src/search.js",
+            "src/image.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        }
+      ]
+    },
+    "vector": {
+      "summary": {
+        "recall@5": 1,
+        "recall@10": 1,
+        "mrr@10": 0.975,
+        "latencyP50Ms": 1.9031250000000455,
+        "latencyP95Ms": 3.230792000000065
+      },
+      "perQuery": [
+        {
+          "id": "auth-semantic",
+          "latencyMs": 2.0733749999999986,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/cache.js",
+            "src/storage.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/email.js",
+            "src/image.js",
+            "src/json.js",
+            "src/queue.js",
+            "src/rate-limit.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "auth-symbol",
+          "latencyMs": 2.2226249999999936,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/validation.js",
+            "src/session.js",
+            "src/search.js",
+            "src/rate-limit.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/json.js",
+            "src/email.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "session-semantic",
+          "latencyMs": 2.5108749999999986,
+          "rankedFiles": [
+            "src/session.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/scheduler.js",
+            "src/metrics.js",
+            "src/rate-limit.js",
+            "src/queue.js",
+            "src/search.js",
+            "src/image.js",
+            "src/validation.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "session-symbol",
+          "latencyMs": 1.6885840000000485,
+          "rankedFiles": [
+            "src/session.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/scheduler.js",
+            "src/validation.js",
+            "src/storage.js",
+            "src/queue.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/upload.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "rate-limit-semantic",
+          "latencyMs": 2.022624999999948,
+          "rankedFiles": [
+            "src/rate-limit.js",
+            "src/retry.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/json.js",
+            "src/upload.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/storage.js",
+            "src/crypto.js",
+            "src/csv.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "rate-limit-symbol",
+          "latencyMs": 1.807457999999997,
+          "rankedFiles": [
+            "src/rate-limit.js",
+            "src/auth.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/json.js",
+            "src/search.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/queue.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "retry-semantic",
+          "latencyMs": 1.8030000000000541,
+          "rankedFiles": [
+            "src/retry.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/backup.js",
+            "src/scheduler.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/auth.js",
+            "src/validation.js",
+            "src/email.js",
+            "src/json.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "retry-symbol",
+          "latencyMs": 1.7262499999999932,
+          "rankedFiles": [
+            "src/retry.js",
+            "src/backup.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/auth.js",
+            "src/queue.js",
+            "src/storage.js",
+            "src/search.js",
+            "src/json.js",
+            "src/image.js",
+            "src/upload.js",
+            "src/crypto.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "cache-semantic",
+          "latencyMs": 2.2237080000000446,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/rate-limit.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/scheduler.js",
+            "src/json.js",
+            "src/image.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "cache-symbol",
+          "latencyMs": 1.7251249999999914,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/backup.js",
+            "src/search.js",
+            "src/image.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/retry.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/scheduler.js",
+            "src/session.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/crypto.js",
+            "src/storage.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "queue-semantic",
+          "latencyMs": 3.236082999999951,
+          "rankedFiles": [
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/email.js",
+            "src/upload.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/json.js",
+            "src/auth.js",
+            "src/search.js",
+            "src/crypto.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "queue-symbol",
+          "latencyMs": 2.4175409999999715,
+          "rankedFiles": [
+            "src/queue.js",
+            "src/search.js",
+            "src/scheduler.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/rate-limit.js",
+            "src/email.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "scheduler-semantic",
+          "latencyMs": 1.790124999999989,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/session.js",
+            "src/retry.js",
+            "src/cache.js",
+            "src/email.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/upload.js",
+            "src/image.js",
+            "src/backup.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/json.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "scheduler-symbol",
+          "latencyMs": 1.574707999999987,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/search.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/validation.js",
+            "src/retry.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/auth.js",
+            "src/csv.js",
+            "src/crypto.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "csv-semantic",
+          "latencyMs": 2.053041999999948,
+          "rankedFiles": [
+            "src/csv.js",
+            "src/validation.js",
+            "src/backup.js",
+            "src/metrics.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/search.js",
+            "src/email.js",
+            "src/json.js",
+            "src/scheduler.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/queue.js",
+            "src/session.js",
+            "src/cache.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "csv-symbol",
+          "latencyMs": 1.5998749999999973,
+          "rankedFiles": [
+            "src/csv.js",
+            "src/metrics.js",
+            "src/search.js",
+            "src/backup.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/auth.js",
+            "src/json.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/retry.js",
+            "src/queue.js",
+            "src/rate-limit.js",
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "json-semantic",
+          "latencyMs": 3.058708999999965,
+          "rankedFiles": [
+            "src/json.js",
+            "src/backup.js",
+            "src/email.js",
+            "src/metrics.js",
+            "src/search.js",
+            "src/validation.js",
+            "src/csv.js",
+            "src/crypto.js",
+            "src/upload.js",
+            "src/auth.js",
+            "src/rate-limit.js",
+            "src/image.js",
+            "src/retry.js",
+            "src/session.js",
+            "src/storage.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "json-symbol",
+          "latencyMs": 2.249832999999967,
+          "rankedFiles": [
+            "src/json.js",
+            "src/search.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/session.js",
+            "src/upload.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/cache.js",
+            "src/storage.js",
+            "src/scheduler.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "image-semantic",
+          "latencyMs": 1.7134580000000028,
+          "rankedFiles": [
+            "src/image.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/cache.js",
+            "src/scheduler.js",
+            "src/rate-limit.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/email.js",
+            "src/backup.js",
+            "src/queue.js",
+            "src/search.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "image-symbol",
+          "latencyMs": 1.6334170000000086,
+          "rankedFiles": [
+            "src/image.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/search.js",
+            "src/storage.js",
+            "src/retry.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/validation.js",
+            "src/scheduler.js",
+            "src/crypto.js",
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "email-semantic",
+          "latencyMs": 1.655499999999961,
+          "rankedFiles": [
+            "src/email.js",
+            "src/validation.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/scheduler.js",
+            "src/storage.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/image.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/rate-limit.js",
+            "src/retry.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "email-symbol",
+          "latencyMs": 1.517832999999996,
+          "rankedFiles": [
+            "src/email.js",
+            "src/validation.js",
+            "src/search.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/scheduler.js",
+            "src/upload.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/csv.js",
+            "src/backup.js",
+            "src/storage.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "search-semantic",
+          "latencyMs": 3.366874999999993,
+          "rankedFiles": [
+            "src/search.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/cache.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/email.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "search-symbol",
+          "latencyMs": 2.3894579999999905,
+          "rankedFiles": [
+            "src/search.js",
+            "src/backup.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/auth.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/scheduler.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/rate-limit.js",
+            "src/retry.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "storage-semantic",
+          "latencyMs": 1.687417000000039,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/json.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/search.js",
+            "src/image.js",
+            "src/session.js",
+            "src/validation.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "storage-symbol",
+          "latencyMs": 1.6064999999999827,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/search.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/session.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/validation.js",
+            "src/scheduler.js",
+            "src/retry.js",
+            "src/metrics.js",
+            "src/csv.js",
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "backup-semantic",
+          "latencyMs": 1.9356250000000728,
+          "rankedFiles": [
+            "src/backup.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/crypto.js",
+            "src/retry.js",
+            "src/auth.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/json.js",
+            "src/search.js",
+            "src/image.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "backup-symbol",
+          "latencyMs": 2.1331669999999576,
+          "rankedFiles": [
+            "src/backup.js",
+            "src/retry.js",
+            "src/session.js",
+            "src/cache.js",
+            "src/scheduler.js",
+            "src/storage.js",
+            "src/auth.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/image.js",
+            "src/search.js",
+            "src/queue.js",
+            "src/json.js",
+            "src/crypto.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "metrics-semantic",
+          "latencyMs": 3.230792000000065,
+          "rankedFiles": [
+            "src/metrics.js",
+            "src/rate-limit.js",
+            "src/session.js",
+            "src/retry.js",
+            "src/cache.js",
+            "src/auth.js",
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/upload.js",
+            "src/crypto.js",
+            "src/json.js",
+            "src/storage.js",
+            "src/email.js",
+            "src/backup.js",
+            "src/validation.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "metrics-symbol",
+          "latencyMs": 2.4060839999999644,
+          "rankedFiles": [
+            "src/metrics.js",
+            "src/csv.js",
+            "src/search.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/backup.js",
+            "src/storage.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/json.js",
+            "src/auth.js",
+            "src/rate-limit.js",
+            "src/queue.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "validation-semantic",
+          "latencyMs": 1.9730839999999716,
+          "rankedFiles": [
+            "src/validation.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/csv.js",
+            "src/crypto.js",
+            "src/rate-limit.js",
+            "src/json.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "validation-symbol",
+          "latencyMs": 1.9297919999999067,
+          "rankedFiles": [
+            "src/validation.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/rate-limit.js",
+            "src/search.js",
+            "src/cache.js",
+            "src/upload.js",
+            "src/scheduler.js",
+            "src/json.js",
+            "src/queue.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "crypto-semantic",
+          "latencyMs": 1.8930829999999332,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/json.js",
+            "src/storage.js",
+            "src/image.js",
+            "src/validation.js",
+            "src/csv.js",
+            "src/search.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "crypto-symbol",
+          "latencyMs": 1.635499999999979,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/search.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/validation.js",
+            "src/cache.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/json.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/scheduler.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "upload-semantic",
+          "latencyMs": 2.477457999999956,
+          "rankedFiles": [
+            "src/upload.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/rate-limit.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/image.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "upload-symbol",
+          "latencyMs": 1.717999999999961,
+          "rankedFiles": [
+            "src/upload.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/search.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/image.js",
+            "src/validation.js",
+            "src/auth.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/retry.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-password",
+          "latencyMs": 1.9031250000000455,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/search.js",
+            "src/image.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/queue.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-file",
+          "latencyMs": 1.577874999999949,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/json.js",
+            "src/validation.js",
+            "src/image.js",
+            "src/rate-limit.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-tasks",
+          "latencyMs": 1.5906669999999394,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/backup.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/session.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/retry.js",
+            "src/rate-limit.js",
+            "src/search.js",
+            "src/validation.js",
+            "src/image.js",
+            "src/auth.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-email",
+          "latencyMs": 1.9237080000000333,
+          "rankedFiles": [
+            "src/validation.js",
+            "src/email.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/rate-limit.js",
+            "src/upload.js",
+            "src/csv.js",
+            "src/storage.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/json.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        }
+      ]
+    },
+    "reranked": {
+      "summary": {
+        "recall@5": 1,
+        "recall@10": 1,
+        "mrr@10": 0.975,
+        "latencyP50Ms": 2.3200840000000085,
+        "latencyP95Ms": 4.097915999999998
+      },
+      "perQuery": [
+        {
+          "id": "auth-semantic",
+          "latencyMs": 4.1000419999999735,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/cache.js",
+            "src/storage.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/email.js",
+            "src/image.js",
+            "src/json.js",
+            "src/queue.js",
+            "src/rate-limit.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "auth-symbol",
+          "latencyMs": 2.9754580000000033,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/search.js",
+            "src/crypto.js",
+            "src/validation.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/json.js",
+            "src/email.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "session-semantic",
+          "latencyMs": 2.9403749999999604,
+          "rankedFiles": [
+            "src/session.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/retry.js",
+            "src/storage.js",
+            "src/scheduler.js",
+            "src/metrics.js",
+            "src/rate-limit.js",
+            "src/queue.js",
+            "src/search.js",
+            "src/image.js",
+            "src/validation.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "session-symbol",
+          "latencyMs": 2.1223750000000337,
+          "rankedFiles": [
+            "src/session.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/scheduler.js",
+            "src/validation.js",
+            "src/storage.js",
+            "src/queue.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/upload.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "rate-limit-semantic",
+          "latencyMs": 2.478749999999934,
+          "rankedFiles": [
+            "src/rate-limit.js",
+            "src/metrics.js",
+            "src/json.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/retry.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/upload.js",
+            "src/email.js",
+            "src/storage.js",
+            "src/csv.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "rate-limit-symbol",
+          "latencyMs": 2.343208000000004,
+          "rankedFiles": [
+            "src/rate-limit.js",
+            "src/search.js",
+            "src/auth.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/json.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/queue.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "retry-semantic",
+          "latencyMs": 2.2152920000000336,
+          "rankedFiles": [
+            "src/retry.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/backup.js",
+            "src/scheduler.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/auth.js",
+            "src/validation.js",
+            "src/email.js",
+            "src/json.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "retry-symbol",
+          "latencyMs": 2.123958000000016,
+          "rankedFiles": [
+            "src/retry.js",
+            "src/backup.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/metrics.js",
+            "src/scheduler.js",
+            "src/auth.js",
+            "src/queue.js",
+            "src/storage.js",
+            "src/search.js",
+            "src/json.js",
+            "src/image.js",
+            "src/upload.js",
+            "src/crypto.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "cache-semantic",
+          "latencyMs": 2.6699580000000083,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/rate-limit.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/scheduler.js",
+            "src/json.js",
+            "src/image.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "cache-symbol",
+          "latencyMs": 2.5562079999999696,
+          "rankedFiles": [
+            "src/cache.js",
+            "src/search.js",
+            "src/backup.js",
+            "src/image.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/retry.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/scheduler.js",
+            "src/session.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/crypto.js",
+            "src/storage.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "queue-semantic",
+          "latencyMs": 4.097915999999998,
+          "rankedFiles": [
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/metrics.js",
+            "src/json.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/retry.js",
+            "src/email.js",
+            "src/upload.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "queue-symbol",
+          "latencyMs": 2.7972489999999652,
+          "rankedFiles": [
+            "src/queue.js",
+            "src/search.js",
+            "src/scheduler.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/rate-limit.js",
+            "src/email.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "scheduler-semantic",
+          "latencyMs": 2.1897920000000113,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/session.js",
+            "src/retry.js",
+            "src/cache.js",
+            "src/email.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/upload.js",
+            "src/image.js",
+            "src/backup.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/json.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "scheduler-symbol",
+          "latencyMs": 2.335207999999966,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/search.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/validation.js",
+            "src/retry.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/auth.js",
+            "src/csv.js",
+            "src/crypto.js",
+            "src/upload.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "csv-semantic",
+          "latencyMs": 2.459666999999911,
+          "rankedFiles": [
+            "src/csv.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/backup.js",
+            "src/metrics.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/search.js",
+            "src/email.js",
+            "src/scheduler.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/queue.js",
+            "src/session.js",
+            "src/cache.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "csv-symbol",
+          "latencyMs": 2.3200840000000085,
+          "rankedFiles": [
+            "src/csv.js",
+            "src/metrics.js",
+            "src/search.js",
+            "src/backup.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/auth.js",
+            "src/json.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/retry.js",
+            "src/queue.js",
+            "src/rate-limit.js",
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "json-semantic",
+          "latencyMs": 3.8596259999999347,
+          "rankedFiles": [
+            "src/json.js",
+            "src/csv.js",
+            "src/backup.js",
+            "src/email.js",
+            "src/metrics.js",
+            "src/search.js",
+            "src/validation.js",
+            "src/crypto.js",
+            "src/upload.js",
+            "src/auth.js",
+            "src/rate-limit.js",
+            "src/image.js",
+            "src/retry.js",
+            "src/session.js",
+            "src/storage.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "json-symbol",
+          "latencyMs": 2.6394999999999413,
+          "rankedFiles": [
+            "src/json.js",
+            "src/search.js",
+            "src/auth.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/session.js",
+            "src/upload.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/cache.js",
+            "src/storage.js",
+            "src/scheduler.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "image-semantic",
+          "latencyMs": 2.077415999999971,
+          "rankedFiles": [
+            "src/image.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/cache.js",
+            "src/scheduler.js",
+            "src/rate-limit.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/email.js",
+            "src/backup.js",
+            "src/queue.js",
+            "src/search.js",
+            "src/retry.js",
+            "src/crypto.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "image-symbol",
+          "latencyMs": 2.0596669999999904,
+          "rankedFiles": [
+            "src/image.js",
+            "src/cache.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/search.js",
+            "src/storage.js",
+            "src/retry.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/validation.js",
+            "src/scheduler.js",
+            "src/crypto.js",
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "email-semantic",
+          "latencyMs": 2.0330829999999196,
+          "rankedFiles": [
+            "src/email.js",
+            "src/validation.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/scheduler.js",
+            "src/storage.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/image.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/rate-limit.js",
+            "src/retry.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "email-symbol",
+          "latencyMs": 2.2392919999999776,
+          "rankedFiles": [
+            "src/email.js",
+            "src/search.js",
+            "src/validation.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/scheduler.js",
+            "src/upload.js",
+            "src/session.js",
+            "src/rate-limit.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/csv.js",
+            "src/backup.js",
+            "src/storage.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "search-semantic",
+          "latencyMs": 4.1561249999999745,
+          "rankedFiles": [
+            "src/search.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/crypto.js",
+            "src/auth.js",
+            "src/cache.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/email.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "search-symbol",
+          "latencyMs": 2.795415999999989,
+          "rankedFiles": [
+            "src/search.js",
+            "src/backup.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/auth.js",
+            "src/cache.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/scheduler.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/rate-limit.js",
+            "src/retry.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "storage-semantic",
+          "latencyMs": 2.070250000000101,
+          "rankedFiles": [
+            "src/backup.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/crypto.js",
+            "src/json.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/search.js",
+            "src/image.js",
+            "src/session.js",
+            "src/validation.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "storage-symbol",
+          "latencyMs": 2.0371670000000677,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/search.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/session.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/validation.js",
+            "src/scheduler.js",
+            "src/retry.js",
+            "src/metrics.js",
+            "src/csv.js",
+            "src/email.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "backup-semantic",
+          "latencyMs": 2.7742090000000417,
+          "rankedFiles": [
+            "src/backup.js",
+            "src/cache.js",
+            "src/auth.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/crypto.js",
+            "src/retry.js",
+            "src/csv.js",
+            "src/queue.js",
+            "src/json.js",
+            "src/search.js",
+            "src/image.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "backup-symbol",
+          "latencyMs": 2.766166999999996,
+          "rankedFiles": [
+            "src/backup.js",
+            "src/retry.js",
+            "src/session.js",
+            "src/cache.js",
+            "src/scheduler.js",
+            "src/storage.js",
+            "src/auth.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/image.js",
+            "src/search.js",
+            "src/queue.js",
+            "src/json.js",
+            "src/crypto.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "metrics-semantic",
+          "latencyMs": 4.047333999999978,
+          "rankedFiles": [
+            "src/metrics.js",
+            "src/rate-limit.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/json.js",
+            "src/validation.js",
+            "src/session.js",
+            "src/retry.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/scheduler.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/email.js",
+            "src/backup.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "metrics-symbol",
+          "latencyMs": 2.7891670000000204,
+          "rankedFiles": [
+            "src/metrics.js",
+            "src/search.js",
+            "src/csv.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/retry.js",
+            "src/backup.js",
+            "src/storage.js",
+            "src/cache.js",
+            "src/session.js",
+            "src/json.js",
+            "src/auth.js",
+            "src/rate-limit.js",
+            "src/queue.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "validation-semantic",
+          "latencyMs": 2.3167499999999563,
+          "rankedFiles": [
+            "src/validation.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/csv.js",
+            "src/crypto.js",
+            "src/rate-limit.js",
+            "src/json.js",
+            "src/backup.js",
+            "src/session.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "validation-symbol",
+          "latencyMs": 2.3106249999998454,
+          "rankedFiles": [
+            "src/validation.js",
+            "src/email.js",
+            "src/auth.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/rate-limit.js",
+            "src/search.js",
+            "src/cache.js",
+            "src/upload.js",
+            "src/scheduler.js",
+            "src/json.js",
+            "src/queue.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "crypto-semantic",
+          "latencyMs": 2.2399579999998878,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/upload.js",
+            "src/json.js",
+            "src/storage.js",
+            "src/image.js",
+            "src/validation.js",
+            "src/csv.js",
+            "src/search.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/metrics.js",
+            "src/rate-limit.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 0.5
+        },
+        {
+          "id": "crypto-symbol",
+          "latencyMs": 1.9606660000000602,
+          "rankedFiles": [
+            "src/crypto.js",
+            "src/search.js",
+            "src/auth.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/validation.js",
+            "src/cache.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/rate-limit.js",
+            "src/json.js",
+            "src/metrics.js",
+            "src/retry.js",
+            "src/scheduler.js",
+            "src/image.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "upload-semantic",
+          "latencyMs": 2.8411250000000337,
+          "rankedFiles": [
+            "src/upload.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/metrics.js",
+            "src/session.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/rate-limit.js",
+            "src/validation.js",
+            "src/json.js",
+            "src/image.js",
+            "src/search.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "upload-symbol",
+          "latencyMs": 2.060124999999971,
+          "rankedFiles": [
+            "src/upload.js",
+            "src/storage.js",
+            "src/backup.js",
+            "src/search.js",
+            "src/metrics.js",
+            "src/queue.js",
+            "src/image.js",
+            "src/validation.js",
+            "src/auth.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/retry.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-password",
+          "latencyMs": 2.24412499999994,
+          "rankedFiles": [
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/validation.js",
+            "src/upload.js",
+            "src/storage.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/json.js",
+            "src/search.js",
+            "src/image.js",
+            "src/email.js",
+            "src/rate-limit.js",
+            "src/queue.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-file",
+          "latencyMs": 1.8989579999998796,
+          "rankedFiles": [
+            "src/storage.js",
+            "src/upload.js",
+            "src/backup.js",
+            "src/metrics.js",
+            "src/cache.js",
+            "src/email.js",
+            "src/queue.js",
+            "src/auth.js",
+            "src/crypto.js",
+            "src/session.js",
+            "src/json.js",
+            "src/validation.js",
+            "src/image.js",
+            "src/rate-limit.js",
+            "src/csv.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-tasks",
+          "latencyMs": 1.9296669999998812,
+          "rankedFiles": [
+            "src/scheduler.js",
+            "src/queue.js",
+            "src/metrics.js",
+            "src/backup.js",
+            "src/storage.js",
+            "src/upload.js",
+            "src/session.js",
+            "src/email.js",
+            "src/cache.js",
+            "src/retry.js",
+            "src/rate-limit.js",
+            "src/search.js",
+            "src/validation.js",
+            "src/image.js",
+            "src/auth.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        },
+        {
+          "id": "ambiguous-email",
+          "latencyMs": 2.3188330000000406,
+          "rankedFiles": [
+            "src/validation.js",
+            "src/email.js",
+            "src/upload.js",
+            "src/metrics.js",
+            "src/auth.js",
+            "src/session.js",
+            "src/backup.js",
+            "src/crypto.js",
+            "src/rate-limit.js",
+            "src/csv.js",
+            "src/storage.js",
+            "src/cache.js",
+            "src/queue.js",
+            "src/json.js",
+            "src/scheduler.js"
+          ],
+          "recall5": 1,
+          "recall10": 1,
+          "rr10": 1
+        }
+      ]
+    }
+  }
+}

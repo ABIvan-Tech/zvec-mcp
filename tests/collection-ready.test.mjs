@@ -14,7 +14,7 @@ import {
 
 process.env.ZVEC_MCP_SKIP_MAIN = '1';
 
-test('reports ready once the collection can be opened even while indexing continues', async () => {
+test('waits for reconciliation even when an existing collection can be opened', async () => {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'zvec-mcp-collection-'));
   process.env.PROJECT_ROOT = tempRoot;
 
@@ -56,8 +56,8 @@ test('reports ready once the collection can be opened even while indexing contin
 
   const result = await ensureKnowledgeReady({ waitForCompletion: false });
 
-  assert.equal(result.ready, true);
-  assert.equal(result.status, 'ready');
+  assert.equal(result.ready, false);
+  assert.equal(result.status, 'initializing');
 });
 
 test('does not report ready for a fresh empty database until the first scan finishes', async () => {

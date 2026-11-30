@@ -1,0 +1,40 @@
+{"id": "auth-semantic", "category": "semantic", "query": "Where are login credentials checked against the stored digest?", "relevant": ["src/auth.js"]}
+{"id": "auth-symbol", "category": "exact-symbol", "query": "Find verifyPassword", "relevant": ["src/auth.js"]}
+{"id": "session-semantic", "category": "semantic", "query": "Where are stale login sessions removed?", "relevant": ["src/session.js"]}
+{"id": "session-symbol", "category": "exact-symbol", "query": "Locate expireSession", "relevant": ["src/session.js"]}
+{"id": "rate-limit-semantic", "category": "semantic", "query": "How is a client throttled for too many calls?", "relevant": ["src/rate-limit.js"]}
+{"id": "rate-limit-symbol", "category": "exact-symbol", "query": "Find allowRequest", "relevant": ["src/rate-limit.js"]}
+{"id": "retry-semantic", "category": "semantic", "query": "Where are transient errors retried with longer pauses?", "relevant": ["src/retry.js"]}
+{"id": "retry-symbol", "category": "exact-symbol", "query": "Locate retryWithBackoff", "relevant": ["src/retry.js"]}
+{"id": "cache-semantic", "category": "semantic", "query": "What discards old cache entries when memory is full?", "relevant": ["src/cache.js"]}
+{"id": "cache-symbol", "category": "exact-symbol", "query": "Find evictLeastRecent", "relevant": ["src/cache.js"]}
+{"id": "queue-semantic", "category": "semantic", "query": "Where is an asynchronous task added for a worker?", "relevant": ["src/queue.js"]}
+{"id": "queue-symbol", "category": "exact-symbol", "query": "Locate enqueueJob", "relevant": ["src/queue.js"]}
+{"id": "scheduler-semantic", "category": "semantic", "query": "How are periodic tasks triggered on a timer?", "relevant": ["src/scheduler.js"]}
+{"id": "scheduler-symbol", "category": "exact-symbol", "query": "Find scheduleJob", "relevant": ["src/scheduler.js"]}
+{"id": "csv-semantic", "category": "semantic", "query": "Where is a spreadsheet text format read into rows?", "relevant": ["src/csv.js"]}
+{"id": "csv-symbol", "category": "exact-symbol", "query": "Locate parseCsv", "relevant": ["src/csv.js"]}
+{"id": "json-semantic", "category": "semantic", "query": "Where are response objects converted into JSON?", "relevant": ["src/json.js"]}
+{"id": "json-symbol", "category": "exact-symbol", "query": "Find serializeJson", "relevant": ["src/json.js"]}
+{"id": "image-semantic", "category": "semantic", "query": "How are pictures shrunk to fit dimensions?", "relevant": ["src/image.js"]}
+{"id": "image-symbol", "category": "exact-symbol", "query": "Locate resizeImage", "relevant": ["src/image.js"]}
+{"id": "email-semantic", "category": "semantic", "query": "Where are notification emails delivered?", "relevant": ["src/email.js"]}
+{"id": "email-symbol", "category": "exact-symbol", "query": "Find sendEmail", "relevant": ["src/email.js"]}
+{"id": "search-semantic", "category": "semantic", "query": "Where are documents retrieved by keyword?", "relevant": ["src/search.js"]}
+{"id": "search-symbol", "category": "exact-symbol", "query": "Locate searchDocuments", "relevant": ["src/search.js"]}
+{"id": "storage-semantic", "category": "semantic", "query": "How is data saved to the filesystem?", "relevant": ["src/storage.js"]}
+{"id": "storage-symbol", "category": "exact-symbol", "query": "Find saveFile", "relevant": ["src/storage.js"]}
+{"id": "backup-semantic", "category": "semantic", "query": "Where is a snapshot used to recover stored data?", "relevant": ["src/backup.js"]}
+{"id": "backup-symbol", "category": "exact-symbol", "query": "Locate restoreBackup", "relevant": ["src/backup.js"]}
+{"id": "metrics-semantic", "category": "semantic", "query": "How is request duration captured for observability?", "relevant": ["src/metrics.js"]}
+{"id": "metrics-symbol", "category": "exact-symbol", "query": "Find recordLatency", "relevant": ["src/metrics.js"]}
+{"id": "validation-semantic", "category": "semantic", "query": "Where is recipient address syntax checked?", "relevant": ["src/validation.js"]}
+{"id": "validation-symbol", "category": "exact-symbol", "query": "Locate validateEmail", "relevant": ["src/validation.js"]}
+{"id": "crypto-semantic", "category": "semantic", "query": "How are passwords converted to salted digests?", "relevant": ["src/crypto.js"]}
+{"id": "crypto-symbol", "category": "exact-symbol", "query": "Find hashPassword", "relevant": ["src/crypto.js"]}
+{"id": "upload-semantic", "category": "semantic", "query": "Where is a user supplied file stored?", "relevant": ["src/upload.js"]}
+{"id": "upload-symbol", "category": "exact-symbol", "query": "Locate uploadFile", "relevant": ["src/upload.js"]}
+{"id": "ambiguous-password", "category": "ambiguous", "query": "Where is a password hashed or checked?", "relevant": ["src/auth.js", "src/crypto.js"]}
+{"id": "ambiguous-file", "category": "ambiguous", "query": "Where are file bytes written to disk?", "relevant": ["src/storage.js", "src/upload.js"]}
+{"id": "ambiguous-tasks", "category": "ambiguous", "query": "Where are background tasks submitted or scheduled?", "relevant": ["src/queue.js", "src/scheduler.js"]}
+{"id": "ambiguous-email", "category": "ambiguous", "query": "Where are email addresses validated and messages sent?", "relevant": ["src/email.js", "src/validation.js"]}

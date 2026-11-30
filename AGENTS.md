@@ -4,13 +4,9 @@ For repository and implementation questions, first consult the local project kno
 
 > [!NOTE]
 > The database indexes source files only. Files with extensions like `.md` (documentation), configuration files (`package.json`, `tsconfig.json`, `vite.config.ts`, `eslint.config.js`), and declaration files (`.d.ts`) are **ignored** by design. For these files or queries about general architecture/configs, skip vector search and use `grep_search` or `view_file` directly.
-> If the MCP tool throws locking/concurrency errors (e.g. `Can't lock collection`), it may mean there are stale bridge processes holding the file lock. Proactively list and terminate any stale `node zvec-mcp-bridge.js` processes.
 > If the index seems outdated or returns zero results on valid codebase queries, call `initialize_project_knowledge` with `force_rebuild: true` to regenerate the database.
 >
-> **Architecture**: The bridge runs in one of three modes:
-> - `--daemon --port N` — persistent HTTP/SSE daemon (shared by multiple clients)
-> - Default (auto) — auto-starts a daemon if none running, otherwise proxies to existing one
-> - **Legacy stdio** — runs standalone (fallback if daemon can't start)
+> **Architecture**: one project uses one harness and one MCP stdio process. That process owns the project's Zvec collection, reconciles the index at startup, and watches source files while it is running. Do not connect the same project to MCP processes from multiple harnesses at once.
 
 ## Available MCP Tools
 
@@ -65,6 +61,8 @@ If `initializationState` is `initializing` and the user needs results immediatel
 |----------|-------------|---------|
 | `PROJECT_ROOT` | Root directory of the project to index | Current working directory |
 | `ZVEC_EMBEDDING_MODEL` | HuggingFace model for embeddings | `Xenova/all-MiniLM-L6-v2` |
+| `ZVEC_EMBEDDING_DIMENSIONS` | Output dimension of the selected embedding model | `384` |
+| `ZVEC_DB_FILE` | Optional path override for the Zvec collection | `<PROJECT_ROOT>/.zvec/knowledge.db` |
 | `ZVEC_EXTENSIONS` | Comma-separated list of file extensions to index (JSON array or CSV) | Auto-detected from project type |
 | `ZVEC_IGNORE_DIRS` | Comma-separated list of directories to ignore (JSON array or CSV) | Standard defaults (node_modules, .git, dist, build, etc.) |
 | `ZVEC_EXCLUDE_FILES` | Comma-separated list of filenames to exclude (JSON array or CSV) | Standard config/lock files |
