@@ -1,0 +1,117 @@
+{
+  "track": "stdio",
+  "generatedAt": "2026-11-30T21:33:58.737Z",
+  "config": {
+    "queries": 10000,
+    "uniqueQueries": 40,
+    "concurrency": 1,
+    "warmup": 10,
+    "repetitions": 1,
+    "timeout": 30000,
+    "seed": 1,
+    "maxDurationMs": 0,
+    "outputDir": ".zvec/benchmark-scalable/stdio",
+    "mock": false
+  },
+  "corpus": "synthetic-v1, 18 short JavaScript files",
+  "querySha256": "07988681be865ecd35eb515d92dd02489e61509307c5c40a980c1bc28f070f37",
+  "embeddingMode": "real configured model",
+  "modelName": "Xenova/all-MiniLM-L6-v2",
+  "modelOnnxSha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+  "indexBytes": 5334819,
+  "node": "v24.22.2",
+  "os": "Darwin 27.2.0 arm64",
+  "cpu": "Apple M4",
+  "totalMemoryBytes": 34359738368,
+  "startupMs": 496.192167,
+  "initialServerResourceUsage": {
+    "userCPUTime": 190985725,
+    "systemCPUTime": 25009581,
+    "maxRSS": 532448,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 34154,
+    "majorPageFault": 98,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 0,
+    "ipcSent": 20118,
+    "ipcReceived": 10061,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 62,
+    "involuntaryContextSwitches": 832150
+  },
+  "clientResourceUsage": {
+    "userCPUTime": 2132666,
+    "systemCPUTime": 836256,
+    "maxRSS": 159536,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 10981,
+    "majorPageFault": 95,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 0,
+    "ipcSent": 10074,
+    "ipcReceived": 20140,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 1,
+    "involuntaryContextSwitches": 90626
+  },
+  "startupStatus": {
+    "docCount": 18,
+    "indexedFiles": 18
+  },
+  "load": [
+    {
+      "requestedOperations": 10000,
+      "operations": 10000,
+      "stopReason": null,
+      "uniqueQueries": 40,
+      "repeatedOperations": 9960,
+      "warmupOperations": 10,
+      "requestedConcurrency": 1,
+      "peakClientInFlight": 1,
+      "meanClientInFlight": 0.979002116190965,
+      "durationMs": 40814.661458,
+      "qps": 245.00999500609404,
+      "p50Ms": 3.8505000000004657,
+      "p95Ms": 5.4806250000037835,
+      "p99Ms": 7.000542000001587,
+      "errors": 0,
+      "timeouts": 0,
+      "cacheHits": null,
+      "cacheMisses": null,
+      "queueTimeMs": null
+    }
+  ],
+  "lifecycle": {
+    "createMs": 613.9573749999981,
+    "updateMs": 611.1775409999973,
+    "renameMs": 617.2709169999944,
+    "deleteMs": 222.0426249999946,
+    "searchDuringRebuild": {
+      "returned": "Knowledge base is still initializing. Please retry shortly.",
+      "rebuildError": false
+    },
+    "restartMs": 380.534249999997,
+    "offlineReconciled": true,
+    "recoveryMs": 343.22595799999544,
+    "interruptionReconciled": true
+  },
+  "caveats": [
+    "Client in-flight count does not establish server-side parallel execution.",
+    "The SDK does not expose server queue time or per-request timing phases.",
+    "Cache hits and misses are unavailable. Queries repeat after uniqueQueries; warmup precedes every measured repetition.",
+    "Interruption is a SIGKILL after completed work, followed by an offline change and restart.",
+    "Mutation timings include polling and search latency.",
+    "initialServerResourceUsage covers startup, load and lifecycle until first graceful close. maxRSS is in KiB and CPU time is in microseconds. The killed server has no exit-hook sample."
+  ],
+  "packageVersions": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@huggingface/transformers": "4.3.2",
+    "@zvec/zvec": "0.5.0"
+  }
+}

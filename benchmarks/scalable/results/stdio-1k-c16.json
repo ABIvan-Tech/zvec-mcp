@@ -1,0 +1,118 @@
+{
+  "track": "stdio",
+  "generatedAt": "2026-12-01T05:59:30.355Z",
+  "config": {
+    "queries": 1000,
+    "uniqueQueries": 40,
+    "concurrency": 16,
+    "warmup": 10,
+    "repetitions": 1,
+    "timeout": 30000,
+    "seed": 1,
+    "maxDurationMs": 0,
+    "outputDir": ".zvec/benchmark-scalable/final-stdio/c16",
+    "mock": false
+  },
+  "corpus": "synthetic-v1, 18 short JavaScript files",
+  "querySha256": "07988681be865ecd35eb515d92dd02489e61509307c5c40a980c1bc28f070f37",
+  "embeddingMode": "real configured model",
+  "modelName": "Xenova/all-MiniLM-L6-v2",
+  "modelOnnxSha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+  "indexBytes": 5334836,
+  "packageVersions": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@huggingface/transformers": "4.3.2",
+    "@zvec/zvec": "0.5.0"
+  },
+  "node": "v24.22.2",
+  "os": "Darwin 27.2.0 arm64",
+  "cpu": "Apple M4",
+  "totalMemoryBytes": 34359738368,
+  "startupMs": 472.98462499999994,
+  "initialServerResourceUsage": {
+    "userCPUTime": 16467153,
+    "systemCPUTime": 2421895,
+    "maxRSS": 533120,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 34107,
+    "majorPageFault": 98,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 0,
+    "ipcSent": 2118,
+    "ipcReceived": 305,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 45,
+    "involuntaryContextSwitches": 69789
+  },
+  "clientResourceUsage": {
+    "userCPUTime": 370335,
+    "systemCPUTime": 97658,
+    "maxRSS": 164768,
+    "sharedMemorySize": 0,
+    "unsharedDataSize": 0,
+    "unsharedStackSize": 0,
+    "minorPageFault": 10352,
+    "majorPageFault": 88,
+    "swappedOut": 0,
+    "fsRead": 0,
+    "fsWrite": 0,
+    "ipcSent": 1076,
+    "ipcReceived": 1518,
+    "signalsCount": 0,
+    "voluntaryContextSwitches": 1,
+    "involuntaryContextSwitches": 8643
+  },
+  "startupStatus": {
+    "docCount": 18,
+    "indexedFiles": 18
+  },
+  "load": [
+    {
+      "requestedOperations": 1000,
+      "operations": 1000,
+      "stopReason": null,
+      "uniqueQueries": 40,
+      "repeatedOperations": 960,
+      "warmupOperations": 10,
+      "requestedConcurrency": 16,
+      "peakClientInFlight": 16,
+      "meanClientInFlight": 15.887316611890773,
+      "durationMs": 2655.757792,
+      "qps": 376.54036185540826,
+      "p50Ms": 39.205791999999974,
+      "p95Ms": 52.219041999999945,
+      "p99Ms": 121.38112499999988,
+      "errors": 0,
+      "timeouts": 0,
+      "cacheHits": null,
+      "cacheMisses": null,
+      "queueTimeMs": null
+    }
+  ],
+  "lifecycle": {
+    "createMs": 609.2595000000001,
+    "updateMs": 612.0844580000003,
+    "renameMs": 618.8597909999999,
+    "deleteMs": 211.26495799999975,
+    "searchDuringRebuild": {
+      "returned": "Knowledge base is still initializing. Please retry shortly.",
+      "rebuildError": false
+    },
+    "restartMs": 330.3815000000004,
+    "offlineReconciled": true,
+    "interruptionDuringRebuild": true,
+    "recoveryMs": 322.2354580000001,
+    "interruptionReconciled": true
+  },
+  "caveats": [
+    "Client in-flight count does not establish server-side parallel execution.",
+    "The SDK does not expose server queue time or per-request timing phases.",
+    "Cache hits and misses are unavailable. Queries repeat after uniqueQueries; warmup precedes every measured repetition.",
+    "Interruption is a SIGKILL after requesting a forced rebuild, followed by an offline change and restart. interruptionDuringRebuild records whether indexing was observed active.",
+    "Mutation timings include polling and search latency.",
+    "initialServerResourceUsage covers startup, load and lifecycle until first graceful close. maxRSS is in KiB and CPU time is in microseconds. The killed server has no exit-hook sample."
+  ]
+}

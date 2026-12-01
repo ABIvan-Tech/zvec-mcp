@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "track": "vector-engine",
+  "status": "complete",
+  "rawLog": ".zvec/benchmark-scalable/vector-raw/vector-400000-1796104846976-51814.jsonl",
+  "datasetSha256": "2e3745be5f3809730a4301d54d15e3a462699bad17616cc16bf5650dbd789700",
+  "generatedAt": "2026-12-01T06:00:49.851Z",
+  "config": {
+    "dataset": "seeded",
+    "seed": 42,
+    "vector-count": 400000,
+    "dimensions": 384,
+    "query-count": 1000,
+    "batch-size": 128,
+    "concurrency": 1,
+    "build-concurrency": 8,
+    "hnsw-m": 12,
+    "hnsw-ef-construction": 48,
+    "repetitions": 1,
+    "warmup": 5,
+    "timeout": 240000,
+    "output-dir": "benchmarks/scalable/results",
+    "raw-dir": ".zvec/benchmark-scalable/vector-raw",
+    "ground-truth-size": 10000,
+    "ground-truth-queries": 20,
+    "top-k": 10,
+    "max-rss-mb": 6144,
+    "max-disk-mb": 20480
+  },
+  "environment": {
+    "node": "v24.22.2",
+    "os": "Darwin 27.2.0 arm64",
+    "cpu": "Apple M4",
+    "logicalCpus": 10,
+    "memoryBytes": 34359738368,
+    "zvec": "0.5.0",
+    "model": null,
+    "cache": "Fresh temporary collection; warm queries; OS cache uncontrolled"
+  },
+  "results": {
+    "createMs": 48.383,
+    "restartMs": 43.0701659999977,
+    "statsAfterIngestion": {
+      "docCount": 400000,
+      "indexCompleteness": {
+        "embedding": 0
+      }
+    },
+    "optimizeMs": 45085.20675,
+    "statsAfterOptimize": {
+      "docCount": 400000,
+      "indexCompleteness": {
+        "embedding": 1
+      }
+    },
+    "statsAfterRestart": {
+      "docCount": 400000,
+      "indexCompleteness": {
+        "embedding": 1
+      }
+    },
+    "generationMs": 520.8153529999987,
+    "upsertMs": 4443.151870999989,
+    "ingestionVectorsPerSecond": 90026.18222680171,
+    "indexBytes": 688016372,
+    "queryGenerationMs": 1.6600259999468108,
+    "queryWallMs": 1768.833832999997,
+    "queryQps": 565.3442292563848,
+    "queryEngineQps": 670.7743695077228,
+    "p50Ms": 1.465790999995079,
+    "p95Ms": 1.7307079999955022,
+    "p99Ms": 1.8689999999987776,
+    "queryCount": 1000,
+    "errors": 0,
+    "timeouts": 0,
+    "annRecallAtKOnSubset": 0.7699999999999999,
+    "peakRssBytes": 1446051840,
+    "cpuUserMs": 341398.919,
+    "cpuSystemMs": 8688.399
+  }
+}

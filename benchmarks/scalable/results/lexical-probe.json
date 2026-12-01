@@ -1,0 +1,94 @@
+{
+  "documents": 1800,
+  "queries": 40,
+  "topK": 15,
+  "identicalRankings": true,
+  "medians": {
+    "scan": {
+      "buildMs": 3.366416000000001,
+      "queryBatchMs": 5.868459000000001
+    },
+    "inverted": {
+      "buildMs": 4.5444160000000124,
+      "queryBatchMs": 2.970916999999986
+    }
+  },
+  "samples": {
+    "scan": [
+      {
+        "buildMs": 5.000540999999998,
+        "queryBatchMs": 7.2953330000000065
+      },
+      {
+        "buildMs": 6.3317909999999955,
+        "queryBatchMs": 6.690332999999995
+      },
+      {
+        "buildMs": 3.366416000000001,
+        "queryBatchMs": 5.481375
+      },
+      {
+        "buildMs": 2.8773749999999723,
+        "queryBatchMs": 6.050584000000015
+      },
+      {
+        "buildMs": 3.0310420000000136,
+        "queryBatchMs": 6.226500000000016
+      },
+      {
+        "buildMs": 3.5070840000000203,
+        "queryBatchMs": 5.436834000000005
+      },
+      {
+        "buildMs": 2.677042,
+        "queryBatchMs": 5.868459000000001
+      },
+      {
+        "buildMs": 2.7316669999999874,
+        "queryBatchMs": 5.7917500000000075
+      },
+      {
+        "buildMs": 8.635499999999979,
+        "queryBatchMs": 5.558832999999993
+      }
+    ],
+    "inverted": [
+      {
+        "buildMs": 6.238500000000002,
+        "queryBatchMs": 7.960124999999991
+      },
+      {
+        "buildMs": 9.04995799999999,
+        "queryBatchMs": 3.1652500000000003
+      },
+      {
+        "buildMs": 5.438208000000003,
+        "queryBatchMs": 2.973832999999999
+      },
+      {
+        "buildMs": 6.011250000000004,
+        "queryBatchMs": 2.963874999999973
+      },
+      {
+        "buildMs": 4.5444160000000124,
+        "queryBatchMs": 2.736124999999987
+      },
+      {
+        "buildMs": 3.433290999999997,
+        "queryBatchMs": 3.033124999999984
+      },
+      {
+        "buildMs": 3.491500000000002,
+        "queryBatchMs": 2.970916999999986
+      },
+      {
+        "buildMs": 4.171249999999986,
+        "queryBatchMs": 2.5870419999999967
+      },
+      {
+        "buildMs": 3.1970000000000027,
+        "queryBatchMs": 2.790208000000007
+      }
+    ]
+  }
+}

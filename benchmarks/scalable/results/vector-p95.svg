@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="335" viewBox="0 0 720 335" role="img" aria-labelledby="title description">
+<title id="title">Zvec p95 query latency by collection size</title>
+<desc id="description">Measured p95 engine latency for each completed HNSW run. Values are milliseconds.</desc>
+<rect width="720" height="335" fill="#ffffff"/>
+<g font-family="system-ui, sans-serif" font-size="14" fill="#172e2a">
+<text x="36" y="34" font-size="21" font-weight="600">Zvec p95 query latency by collection size</text>
+<text x="36" y="58" fill="#52645f">Engine only, warm queries · milliseconds</text>
+<rect x="36" y="73" width="13" height="13" rx="2" fill="#365a83"/>
+<text x="56" y="84">Zvec defaults</text>
+<rect x="175" y="73" width="13" height="13" rx="2" fill="#227663"/>
+<text x="195" y="84">Tuned construction</text>
+<line x1="84" y1="274" x2="692" y2="274" stroke="#81928d"/>
+<text x="74" y="278" text-anchor="end">0</text>
+<rect x="118.80000000000001" y="260.07111615915653" width="52" height="13.928883840843444" rx="3" fill="#365a83"/>
+    <text x="144.8" y="252.07111615915653" text-anchor="middle">0.256</text>
+    <text x="144.8" y="297" text-anchor="middle">1K</text>
+<rect x="240.39999999999998" y="123.15254237288136" width="52" height="150.84745762711864" rx="3" fill="#365a83"/>
+    <text x="266.4" y="115.15254237288136" text-anchor="middle">2.771</text>
+    <text x="266.4" y="297" text-anchor="middle">10K</text>
+<rect x="362" y="184.7290145515982" width="52" height="89.2709854484018" rx="3" fill="#227663"/>
+    <text x="388" y="176.7290145515982" text-anchor="middle">1.640</text>
+    <text x="388" y="297" text-anchor="middle">100K</text>
+<rect x="483.59999999999997" y="179.78669000738296" width="52" height="94.21330999261704" rx="3" fill="#227663"/>
+    <text x="509.59999999999997" y="171.78669000738296" text-anchor="middle">1.731</text>
+    <text x="509.59999999999997" y="297" text-anchor="middle">400K</text>
+<rect x="605.1999999999999" y="156.84402872727117" width="52" height="117.15597127272885" rx="3" fill="#227663"/>
+    <text x="631.1999999999999" y="148.84402872727117" text-anchor="middle">2.152</text>
+    <text x="631.1999999999999" y="297" text-anchor="middle">1M</text>
+<text x="388" y="322" text-anchor="middle">Vectors in collection</text>
+</g>
+</svg>

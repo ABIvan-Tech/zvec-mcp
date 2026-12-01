@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "corpusVersion": "synthetic-v1",
+  "corpusSha256": "7b66d1a37ffe4b3bfd231c5f559cc28a11318d8081e498ca1c6f3d37f29fbf05",
+  "querySha256": "07988681be865ecd35eb515d92dd02489e61509307c5c40a980c1bc28f070f37",
+  "generatedAt": "2026-11-30T21:28:06.188Z",
+  "environment": {
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "modelOnnxSha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+    "dimensions": 384,
+    "node": "v24.22.2",
+    "platform": "darwin",
+    "arch": "arm64",
+    "cpu": "Apple M4",
+    "logicalCpus": 10,
+    "memoryBytes": 34359738368,
+    "transformers": "4.3.2",
+    "zvec": "0.5.0",
+    "cache": "Fresh temporary index; model.onnx present in Transformers cache before indexing. One untimed vector query warm-up; OS cache uncontrolled."
+  },
+  "documentCount": 18,
+  "queryCount": 40,
+  "indexingMs": 288.33858299999997,
+  "indexBytes": 5328402,
+  "methods": {
+    "lexical": {
+      "summary": {
+        "recall@5": 0.975,
+        "recall@10": 1,
+        "mrr@10": 0.8372916666666667,
+        "latencyP50Ms": 0.07754099999999653,
+        "latencyP95Ms": 0.14595799999995052
+      }
+    },
+    "vector": {
+      "summary": {
+        "recall@5": 1,
+        "recall@10": 1,
+        "mrr@10": 0.975,
+        "latencyP50Ms": 2.61099999999999,
+        "latencyP95Ms": 3.3460000000000036
+      }
+    },
+    "reranked": {
+      "summary": {
+        "recall@5": 1,
+        "recall@10": 1,
+        "mrr@10": 0.975,
+        "latencyP50Ms": 3.043708000000038,
+        "latencyP95Ms": 4.120915999999966
+      }
+    }
+  }
+}

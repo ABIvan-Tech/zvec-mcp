@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="304" viewBox="0 0 720 304" role="img" aria-labelledby="title description">
+<title id="title">MCP stdio throughput and tail latency</title>
+<desc id="description">Comparison of measured throughput and p95 round-trip latency across client concurrency levels, using real MiniLM embeddings.</desc>
+<rect width="720" height="304" fill="#fff"/>
+<g font-family="system-ui, sans-serif" font-size="13" fill="#172e2a">
+<text x="36" y="34" font-size="21" font-weight="600">MCP stdio throughput and tail latency</text>
+<text x="36" y="58" fill="#52645f">1,000 operations per run · 40 unique queries · real MiniLM embeddings</text>
+<text x="36" y="90" font-weight="600">Throughput · requests/s</text>
+<line x1="36" y1="236" x2="336" y2="236" stroke="#81928d"/>
+<text x="28" y="240" text-anchor="end">0</text>
+<rect x="50" y="172.1920364777315" width="32" height="63.80796352226851" rx="3" fill="#227663"/>
+<text x="66" y="165.1920364777315" text-anchor="middle">251</text>
+<text x="66" y="258" text-anchor="middle">1</text>
+<rect x="110" y="139.49987808976715" width="32" height="96.50012191023283" rx="3" fill="#227663"/>
+<text x="126" y="132.49987808976715" text-anchor="middle">380</text>
+<text x="126" y="258" text-anchor="middle">4</text>
+<rect x="170" y="137.9443114671239" width="32" height="98.05568853287609" rx="3" fill="#227663"/>
+<text x="186" y="130.9443114671239" text-anchor="middle">386</text>
+<text x="186" y="258" text-anchor="middle">8</text>
+<rect x="230" y="140.34342275972705" width="32" height="95.65657724027295" rx="3" fill="#227663"/>
+<text x="246" y="133.34342275972705" text-anchor="middle">377</text>
+<text x="246" y="258" text-anchor="middle">16</text>
+<rect x="290" y="131.23809523809524" width="32" height="104.76190476190476" rx="3" fill="#227663"/>
+<text x="306" y="124.23809523809524" text-anchor="middle">412</text>
+<text x="306" y="258" text-anchor="middle">32</text>
+<text x="186" y="284" text-anchor="middle" fill="#52645f">Maximum in-flight requests</text>
+<text x="385" y="90" font-weight="600">Round-trip p95 · ms</text>
+<line x1="385" y1="236" x2="685" y2="236" stroke="#81928d"/>
+<text x="377" y="240" text-anchor="end">0</text>
+<rect x="399" y="229.8443266749236" width="32" height="6.155673325076404" rx="3" fill="#365a83"/>
+<text x="415" y="222.8443266749236" text-anchor="middle">5.5</text>
+<text x="415" y="258" text-anchor="middle">1</text>
+<rect x="459" y="220.50746407276844" width="32" height="15.49253592723155" rx="3" fill="#365a83"/>
+<text x="475" y="213.50746407276844" text-anchor="middle">13.8</text>
+<text x="475" y="258" text-anchor="middle">4</text>
+<rect x="519" y="207.25673018459946" width="32" height="28.74326981540053" rx="3" fill="#365a83"/>
+<text x="535" y="200.25673018459946" text-anchor="middle">25.7</text>
+<text x="535" y="258" text-anchor="middle">8</text>
+<rect x="579" y="177.53582104800458" width="32" height="58.46417895199542" rx="3" fill="#365a83"/>
+<text x="595" y="170.53582104800458" text-anchor="middle">52.2</text>
+<text x="595" y="258" text-anchor="middle">16</text>
+<rect x="639" y="131.23809523809524" width="32" height="104.76190476190477" rx="3" fill="#365a83"/>
+<text x="655" y="124.23809523809524" text-anchor="middle">93.6</text>
+<text x="655" y="258" text-anchor="middle">32</text>
+<text x="535" y="284" text-anchor="middle" fill="#52645f">Maximum in-flight requests</text>
+</g>
+</svg>

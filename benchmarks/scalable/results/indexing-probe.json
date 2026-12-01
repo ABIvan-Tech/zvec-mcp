@@ -1,0 +1,67 @@
+{
+  "description": "18 synthetic-v1 files expanded to 7201 characters each; fresh collection and process, cached model",
+  "measurements": {
+    "1": [
+      {
+        "indexingMs": 1999.067583,
+        "docCount": 180,
+        "peakRssBytes": 483049472
+      },
+      {
+        "indexingMs": 2196.8589589999997,
+        "docCount": 180,
+        "peakRssBytes": 472465408
+      },
+      {
+        "indexingMs": 2279.8075,
+        "docCount": 180,
+        "peakRssBytes": 473251840
+      },
+      {
+        "indexingMs": 2101.651833,
+        "docCount": 180,
+        "peakRssBytes": 476495872
+      },
+      {
+        "indexingMs": 2295.857333,
+        "docCount": 180,
+        "peakRssBytes": 478117888
+      }
+    ],
+    "8": [
+      {
+        "indexingMs": 2297.4844590000002,
+        "docCount": 180,
+        "peakRssBytes": 582008832
+      },
+      {
+        "indexingMs": 2202.842708,
+        "docCount": 180,
+        "peakRssBytes": 574439424
+      },
+      {
+        "indexingMs": 2428.527667,
+        "docCount": 180,
+        "peakRssBytes": 581058560
+      },
+      {
+        "indexingMs": 2228.850291,
+        "docCount": 180,
+        "peakRssBytes": 581271552
+      },
+      {
+        "indexingMs": 2789.600459,
+        "docCount": 180,
+        "peakRssBytes": 578633728
+      }
+    ]
+  },
+  "medianIndexingMs": {
+    "1": 2196.8589589999997,
+    "8": 2297.4844590000002
+  },
+  "medianPeakRssBytes": {
+    "1": 476495872,
+    "8": 581058560
+  }
+}

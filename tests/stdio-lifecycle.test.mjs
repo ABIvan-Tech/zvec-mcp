@@ -105,6 +105,10 @@ test('stdio watches add/change/delete and reconciles persisted data after restar
         assert.equal(status.docCount, 2);
         assert.equal(status.totalIndexedFiles, 2);
         assert.equal(status.metrics.indexing.filesUpdated, 1);
+        const limited = await second.call('search_project_knowledge', { query: 'marker', top_k: 1, candidate_pool: 2 });
+        assert.equal(limited.content[0].text.match(/\nFile: /g)?.length, 1);
+        const invalidLimit = await second.call('search_project_knowledge', { query: 'marker', top_k: 2, candidate_pool: 1 });
+        assert.equal(invalidLimit.isError, true);
         assert.match(await second.search('originalAnchor'), /originalAnchor/);
         assert.match(await second.search('offlineMarker'), /offlineMarker/);
         assert.doesNotMatch(await second.search('updatedMarker'), /updatedMarker/);
@@ -113,6 +117,28 @@ test('stdio watches add/change/delete and reconciles persisted data after restar
         assert.equal((await second.status()).docCount, 2);
     } finally {
         await second.close();
+    }
+});
+
+test('stdio indexes multiple embedding batches and replaces longer files with fewer chunks', { timeout: 15000 }, async t => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'zvec-batched-'));
+    t.after(() => fs.rm(root, { recursive: true, force: true }));
+    const file = path.join(root, 'sample.js');
+    await fs.writeFile(file, '// indexed marker\n'.padEnd(7201, ' '));
+    const bridge = await openBridge(root, { ZVEC_INDEX_EMBEDDING_BATCH_SIZE: '8' });
+    try {
+        await until(async () => (await bridge.status()).docCount === 10, bridge);
+        const failingReplacement = 'export const rejected = 1;'.padEnd(7100, ' ') + 'forceMockEmbeddingFailure';
+        await fs.writeFile(file, failingReplacement);
+        const failed = await bridge.call('index_file', { file_path: 'sample.js' });
+        assert.equal(failed.isError, true);
+        assert.equal((await bridge.status()).docCount, 10);
+        assert.match(await bridge.search('indexed marker'), /indexed marker/);
+        await fs.writeFile(file, 'export const shortened = 1;');
+        await until(async () => (await bridge.status()).docCount === 1, bridge);
+        assert.match(await bridge.search('shortened'), /shortened/);
+    } finally {
+        await bridge.close();
     }
 });
 
