@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-01T06:34:41.549Z",
+  "dataset": "synthetic-v1",
+  "provenance": {
+    "kind": "synthetic regression fixture",
+    "reviewed": false,
+    "note": "Queries authored with corpus. Not an independent real-code quality set."
+  },
+  "split": "all",
+  "corpusSha256": "7b66d1a37ffe4b3bfd231c5f559cc28a11318d8081e498ca1c6f3d37f29fbf05",
+  "queriesSha256": "07988681be865ecd35eb515d92dd02489e61509307c5c40a980c1bc28f070f37",
+  "eligibleFileCount": 18,
+  "documentCount": 18,
+  "distinctQueries": 40,
+  "operations": 40,
+  "candidatePoolChunks": 15,
+  "returnedTopKFiles": 10,
+  "repetitions": 1,
+  "warmup": 1,
+  "lexicalBuildMs": 0.4981250000000159,
+  "denseBuildMs": 269.613042,
+  "workloadMs": 117.23024999999996,
+  "operationsPerSecond": 341.20886034108105,
+  "cpuMicros": {
+    "user": 562724,
+    "system": 47068
+  },
+  "peakRssKiB": 562032,
+  "stagesMeanMs": {
+    "lexicalMs": 0.01023234999999545,
+    "embeddingMs": 1.7897594749999968,
+    "dbMs": 0.4171822999999989,
+    "rerankMs": 0.5852937250000082,
+    "fusionMs": 0.013952074999988896
+  },
+  "summaries": {
+    "bm25": {
+      "recall5": 0.975,
+      "recall10": 1,
+      "mrr10": 0.8372916666666667,
+      "ndcg10": 0.8759636687042166,
+      "noAnswerFalsePositiveRate": null,
+      "answerQueries": 40,
+      "noAnswerQueries": 0,
+      "p50Ms": 0.007708999999977095,
+      "p95Ms": 0.027250000000094587,
+      "p99Ms": 0.05012500000009368
+    },
+    "dense": {
+      "recall5": 1,
+      "recall10": 1,
+      "mrr10": 0.975,
+      "ndcg10": 0.9815464876785729,
+      "noAnswerFalsePositiveRate": null,
+      "answerQueries": 40,
+      "noAnswerQueries": 0,
+      "p50Ms": 2.191082999999935,
+      "p95Ms": 3.0374990000000253,
+      "p99Ms": 3.143291999999974
+    },
+    "reranked": {
+      "recall5": 1,
+      "recall10": 1,
+      "mrr10": 0.975,
+      "ndcg10": 0.9815464876785729,
+      "noAnswerFalsePositiveRate": null,
+      "answerQueries": 40,
+      "noAnswerQueries": 0,
+      "p50Ms": 2.7125009999999747,
+      "p95Ms": 3.735166999999933,
+      "p99Ms": 4.112917000000039
+    },
+    "hybrid": {
+      "recall5": 1,
+      "recall10": 1,
+      "mrr10": 0.95,
+      "ndcg10": 0.9630929753571458,
+      "noAnswerFalsePositiveRate": null,
+      "answerQueries": 40,
+      "noAnswerQueries": 0,
+      "p50Ms": 2.2054170000000113,
+      "p95Ms": 3.0640399999999772,
+      "p99Ms": 3.1939999999998463
+    }
+  },
+  "environment": {
+    "node": "v24.22.2",
+    "os": "darwin 27.2.0 arm64",
+    "cpu": "Apple M4",
+    "logicalCpus": 10,
+    "memoryBytes": 34359738368,
+    "model": "Xenova/all-MiniLM-L6-v2",
+    "dimensions": 384,
+    "transformers": "4.3.2",
+    "zvec": "0.5.0",
+    "modelOnnxSha256": "759c3cd2b7fe7e93933ad23c4c9181b7396442a2ed746ec7c1d46192c469c46e",
+    "cache": "Fresh temporary collection; model and OS cache uncontrolled; warmup as configured."
+  },
+  "rawPath": ".zvec/benchmark-scalable/semantic-raw/1796106881431-90553.jsonl"
+}

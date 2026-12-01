@@ -1,6 +1,17 @@
-# Zvec MCP Bridge
+# Zvec MCP
 
-Zvec MCP Bridge gives coding assistants a way to find relevant source code from a natural-language request even when the caller does not know the symbol name. It retrieves local source chunks for the MCP client to use as context.
+Local code retrieval and evaluation for MCP clients. Zvec MCP watches a project, stores source embeddings locally in Zvec, and returns matching code snippets over stdio.
+
+## v1.1.0 benchmark highlights
+
+| Experiment | Result |
+| --- | --- |
+| Vector-engine scalability | **1,000,000** synthetic 384-dimensional vectors, **2.152 ms p95** native query latency with tuned HNSW. |
+| MCP stdio load | **400,000** searches with real MiniLM embeddings against a separate **18-file fixture**. **363.2 requests/s**, **97.26 ms p95**, and **zero errors or timeouts**. |
+| Django retrieval quality | **120** held-out change-localization queries. RRF scored **0.503 MRR@10**, up **27.0%** from **0.396** for dense retrieval. |
+| Automated verification | **23 passing tests**. |
+
+Measured on Apple M4 with 32 GiB RAM. Each row describes its own experiment. [Results and limitations](benchmarks/scalable/results/README.md) · [Reproduction guide](benchmarks/scalable/README.md) · [Changelog](CHANGELOG.md)
 
 ## What the bridge does
 
@@ -89,11 +100,13 @@ Input:
 - `query` (required): a natural-language search request
 - `exclude_paths` (optional): reject results matching any of these case-insensitive path substrings
 - `include_paths` (optional): keep results matching at least one of these case-insensitive path substrings when the list is nonempty
+- `top_k` (optional): maximum returned chunks, default 15
+- `candidate_pool` (optional): dense candidates before path filtering and reranking, default the larger of 15 and `top_k`. The limits must satisfy `1 <= top_k <= candidate_pool <= 100`.
 
 Behavior:
 
 - the bridge creates embeddings for the query;
-- it runs a vector search with `topk: 15`;
+- it runs a vector search with the configured candidate pool;
 - results are filtered and re-ranked in JavaScript using keyword and path heuristics;
 - each result includes a short explanation and the matched code chunk;
 - if no useful code is returned, continue with the harness's regular text-search tools.
@@ -131,6 +144,7 @@ Resources provide project information, index status, and eligible source content
 ## Indexing details
 
 - text is chunked into roughly 1000-character pieces with a 200-character overlap;
+- the bridge embeds chunks serially by default. To test bounded batching within a file, set `ZVEC_INDEX_EMBEDDING_BATCH_SIZE` to an integer from 1 to 16;
 - the bridge stores each chunk as a document with fields for `text_content`, `file_path`, and `language`;
 - the embedding vector field is named `code_embedding`;
 - `.zvec/index-manifest.json` stores file hashes and index configuration so startup can skip unchanged files;
@@ -145,7 +159,7 @@ Resources provide project information, index status, and eligible source content
 - Transformers.js computes embeddings locally and caches downloaded model files in `~/.cache/huggingface/transformers`. Zvec stores source text alongside the vectors. Keep the database, its manifest, and bridge logs private. Logs can contain query text and project paths.
 - The source policy checks file paths, extensions, and known config and credential names. Use a project root that contains only material you are willing to expose to your client. Credentials embedded inside an otherwise eligible source file can still be indexed.
 - Use a trusted project tree. Filesystem validation cannot guard against a concurrent local process rewriting directory entries during a read. If native watch fails on the host filesystem, set `CHOKIDAR_USEPOLLING=1` in the MCP environment or reconcile manually. Polling adds filesystem activity.
-- Path filters and reranking act on the top 15 vector candidates. A match outside that pool is unavailable to the reranker. The bridge returns source chunks and explanations for context.
+- Path filters and reranking act on the configured dense candidate pool. A match outside that pool is unavailable to the reranker. The bridge returns source chunks and explanations for context.
 - If an existing collection fails to open, the bridge reports the failure and preserves its files. Stop the MCP process before moving a damaged collection and its manifest aside or selecting a fresh database directory. Use one process per collection, including when benchmarking.
 
 ## Retrieval evaluation
@@ -180,6 +194,39 @@ node scripts/benchmark-search.mjs \
 Stop the project's normal MCP process while running the benchmark; the runner starts its own process and uses isolated per-model databases.
 
 See [benchmarks/README.md](benchmarks/README.md) for query labeling, supported metrics, and how to use the runner with another project. The benchmark uses an isolated database under `.zvec/benchmark/` and leaves the normal project index untouched.
+
+### Vector scalability and MCP concurrency
+
+The vector chart shows native query latency by collection size. The MCP chart plots separate 1,000-operation runs with real embeddings and different client in-flight limits.
+
+![Native vector p95 latency by collection size](benchmarks/scalable/results/vector-p95.svg)
+
+![MCP stdio throughput and p95 latency by client concurrency](benchmarks/scalable/results/stdio-concurrency.svg)
+
+### Django retrieval evaluation
+
+The pinned Django snapshot yielded 2,168 nonempty searchable Python files. The 120 held-out Repo-Premium queries use binary changed-file judgments.
+
+| Method | Recall@10 | MRR@10 | nDCG@10 | p95 |
+| --- | ---: | ---: | ---: | ---: |
+| BM25 | 0.683 | 0.430 | 0.478 | 8.15 ms |
+| Dense | 0.647 | 0.396 | 0.445 | 54.63 ms |
+| Dense + reranker | 0.639 | 0.404 | 0.448 | 64.41 ms |
+| Hybrid RRF | 0.771 | 0.503 | 0.551 | 61.03 ms |
+
+BM25 had the lowest latency on this sample. RRF led on quality and remains an evaluation option. Production uses dense retrieval with heuristics. The dataset covers answerable change-localization tasks and uses patch-derived judgments. [Django report](benchmarks/scalable/results/semantic-django/semantic.md) · [Dataset provenance](benchmarks/scalable/semantic-README.md)
+
+### Reproduce a small run
+
+```bash
+npm ci
+npm test
+node benchmarks/scalable/run.mjs vector --vector-count 1000 --query-count 100
+node benchmarks/scalable/run.mjs stdio --queries 40 --unique-queries 40 --concurrency 4
+node benchmarks/scalable/run.mjs semantic --dataset synthetic-v1 --warmup 1
+```
+
+Stdio and semantic evaluation use the embedding model. The CI test suite uses offline fixtures. Large runs and the Django preparation step are opt-in. The large vector profile trades off construction time and recall and uses exact cosine comparisons on a bounded subset. MCP load repeats 40 queries and measures client round-trip time. Server queue time is unmeasured. Sequential embeddings remain the default because batches of eight increased indexing time and memory in the full bridge trial. [Full commands and methodology](benchmarks/scalable/README.md)
 
 ## Example prompt
 

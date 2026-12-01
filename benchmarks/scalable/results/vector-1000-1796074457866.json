@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "track": "vector-engine",
+  "status": "complete",
+  "datasetSha256": "f64ebd25869a5acb5b5ac98ad193e4f117dc881d32aeab05c803314a5c293781",
+  "generatedAt": "2026-11-30T21:34:17.866Z",
+  "config": {
+    "dataset": "seeded",
+    "seed": 42,
+    "vector-count": 1000,
+    "dimensions": 384,
+    "query-count": 100,
+    "batch-size": 128,
+    "concurrency": 1,
+    "build-concurrency": 1,
+    "repetitions": 1,
+    "warmup": 5,
+    "timeout": 600000,
+    "output-dir": "benchmarks/scalable/results",
+    "ground-truth-size": 1000,
+    "ground-truth-queries": 10,
+    "top-k": 10,
+    "max-rss-mb": 6144,
+    "max-disk-mb": 20480
+  },
+  "environment": {
+    "node": "v24.22.2",
+    "os": "Darwin 27.2.0 arm64",
+    "cpu": "Apple M4",
+    "logicalCpus": 10,
+    "memoryBytes": 34359738368,
+    "zvec": "0.5.0",
+    "model": null,
+    "cache": "Fresh temporary collection; warm queries; OS cache uncontrolled"
+  },
+  "results": {
+    "createMs": 43.59633300000001,
+    "restartMs": 25.84966700000001,
+    "statsAfterIngestion": {
+      "docCount": 1000,
+      "indexCompleteness": {
+        "embedding": 0
+      }
+    },
+    "optimizeMs": 152.35279200000002,
+    "statsAfterOptimize": {
+      "docCount": 1000,
+      "indexCompleteness": {
+        "embedding": 1
+      }
+    },
+    "statsAfterRestart": {
+      "docCount": 1000,
+      "indexCompleteness": {
+        "embedding": 1
+      }
+    },
+    "generationMs": 3.539541,
+    "upsertMs": 16.502832999999995,
+    "ingestionVectorsPerSecond": 60595.65651546013,
+    "indexBytes": 5639894,
+    "queryGenerationMs": 0.16229799999973693,
+    "queryWallMs": 44.33387499999998,
+    "queryQps": 2255.6115385808266,
+    "queryEngineQps": 6980.192725913262,
+    "p50Ms": 0.12870900000001484,
+    "p95Ms": 0.25587499999994634,
+    "p99Ms": 0.3152499999999918,
+    "queryCount": 100,
+    "errors": 0,
+    "timeouts": 0,
+    "annRecallAtKOnSubset": 1,
+    "peakRssBytes": 103792640,
+    "cpuUserMs": 373.778,
+    "cpuSystemMs": 67.108
+  }
+}

@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { buildBm25Index, searchBm25 } from "../benchmarks/scalable/semantic-lib.mjs";
 
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const PROJECT_ROOT = path.resolve(process.env.PROJECT_ROOT || process.cwd());
@@ -122,44 +123,6 @@ function summarizeMetrics(perQuery, latencyValues, cutoffs) {
     return summary;
 }
 
-function tokenize(text) {
-    return text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) || [];
-}
-
-function buildBm25Index(documents) {
-    const documentFrequency = new Map();
-    const indexedDocuments = documents.map((document) => {
-        const termFrequency = new Map();
-        const tokens = tokenize(`${document.filePath}\n${document.content}`);
-        for (const token of tokens) termFrequency.set(token, (termFrequency.get(token) || 0) + 1);
-        for (const term of termFrequency.keys()) documentFrequency.set(term, (documentFrequency.get(term) || 0) + 1);
-        return { filePath: document.filePath, termFrequency, length: tokens.length };
-    });
-    const averageLength = average(indexedDocuments.map((document) => document.length)) || 1;
-    return { documents: indexedDocuments, documentFrequency, averageLength };
-}
-
-function searchBm25(index, query, limit = 20) {
-    const terms = new Set(tokenize(query));
-    const scored = [];
-    const k1 = 1.2;
-    const b = 0.75;
-    for (const document of index.documents) {
-        let score = 0;
-        for (const term of terms) {
-            const termFrequency = document.termFrequency.get(term) || 0;
-            if (termFrequency === 0) continue;
-            const documentFrequency = index.documentFrequency.get(term) || 0;
-            const idf = Math.log(1 + ((index.documents.length - documentFrequency + 0.5) / (documentFrequency + 0.5)));
-            const denominator = termFrequency + k1 * (1 - b + b * (document.length / index.averageLength));
-            score += idf * ((termFrequency * (k1 + 1)) / denominator);
-        }
-        if (score > 0) scored.push({ filePath: document.filePath, score });
-    }
-    return scored.sort((a, b) => b.score - a.score || a.filePath.localeCompare(b.filePath))
-        .slice(0, limit).map((result) => normalizePath(path.relative(PROJECT_ROOT, result.filePath)));
-}
-
 async function runWorker() {
     const queriesPath = path.resolve(getOption("--queries", DEFAULT_QUERIES));
     const outputPath = path.resolve(getOption("--worker-output", ""));
@@ -185,7 +148,7 @@ async function runWorker() {
         const documents = [];
         for (const filePath of filePaths) {
             documents.push({
-                filePath,
+                file: filePath,
                 content: await fs.readFile(filePath, "utf-8")
             });
         }
@@ -193,7 +156,8 @@ async function runWorker() {
         const indexingDurationMs = performance.now() - indexingStartedAt;
         const predictions = queries.map((item) => {
             const startedAt = performance.now();
-            const rankedFiles = searchBm25(index, item.query, 15);
+            const rankedFiles = searchBm25(index, item.query, 15)
+                .map(file => normalizePath(path.relative(PROJECT_ROOT, file)));
             return { id: item.id, latencyMs: performance.now() - startedAt, rankedFiles };
         });
         await fs.mkdir(path.dirname(outputPath), { recursive: true });

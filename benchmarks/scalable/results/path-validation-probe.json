@@ -1,0 +1,31 @@
+{
+  "candidates": 15,
+  "runs": 160,
+  "rows": {
+    "repeated": {
+      "original": {
+        "p50Ms": 0.5022919999999544,
+        "p95Ms": 0.613666999999964
+      },
+      "deduplicated": {
+        "p50Ms": 0.07016699999996945,
+        "p95Ms": 0.08758299999999508
+      }
+    },
+    "distinct": {
+      "original": {
+        "p50Ms": 0.4727079999999546,
+        "p95Ms": 0.5821659999999724
+      },
+      "deduplicated": {
+        "p50Ms": 0.47591699999998127,
+        "p95Ms": 0.5722079999999892
+      }
+    }
+  },
+  "exactFilterProbe": {
+    "candidatePool": 3,
+    "postfilterCount": 0,
+    "prefilterCount": 1
+  }
+}

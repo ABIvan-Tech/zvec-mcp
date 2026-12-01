@@ -4,7 +4,11 @@ import { registerHooks } from 'node:module';
 const mockModule = 'data:text/javascript,' + encodeURIComponent(`
     export const env = {};
     export async function pipeline() {
-        return async () => ({ data: new Float32Array(384).fill(1 / Math.sqrt(384)) });
+        return async input => {
+            const texts = Array.isArray(input) ? input : [input];
+            if (texts.some(text => text.includes('forceMockEmbeddingFailure'))) throw new Error('Simulated embedding failure');
+            return { data: new Float32Array(texts.length * 384).fill(1 / Math.sqrt(384)) };
+        };
     }
 `);
 registerHooks({

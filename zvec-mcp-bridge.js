@@ -50,6 +50,10 @@ env.cacheDir = MODELS_CACHE;
 env.allowRemoteModels = true;
 
 const EMBEDDING_MODEL = process.env.ZVEC_EMBEDDING_MODEL || "Xenova/all-MiniLM-L6-v2";
+const INDEX_EMBEDDING_BATCH_SIZE = Number(process.env.ZVEC_INDEX_EMBEDDING_BATCH_SIZE ?? 1);
+if (!Number.isInteger(INDEX_EMBEDDING_BATCH_SIZE) || INDEX_EMBEDDING_BATCH_SIZE < 1 || INDEX_EMBEDDING_BATCH_SIZE > 16) {
+    throw new Error("ZVEC_INDEX_EMBEDDING_BATCH_SIZE must be an integer from 1 to 16.");
+}
 const EMBEDDING_DIMENSIONS = Number.parseInt(process.env.ZVEC_EMBEDDING_DIMENSIONS || "384", 10);
 if (!Number.isInteger(EMBEDDING_DIMENSIONS) || EMBEDDING_DIMENSIONS <= 0) {
     throw new Error("ZVEC_EMBEDDING_DIMENSIONS must be a positive integer.");
@@ -327,7 +331,7 @@ async function getEmbedding(text, timeoutMs = 15000) {
             await extractorPromise;
         }
         const output = await withTimeout(extractor(text, { pooling: 'mean', normalize: true }), timeoutMs, "Embedding");
-        return Array.from(output.data);
+        return output.data;
     } catch (err) {
         console.error("[Zvec Bridge] Error calculating vector:", err);
         throw err;
@@ -605,14 +609,20 @@ async function indexFileNow(filePath, { force = false } = {}) {
 
         const chunks = content.trim() ? chunkText(content, CHUNK_SIZE, CHUNK_OVERLAP) : [];
         const vectors = [];
-        for (let i = 0; i < chunks.length; i++) {
-            const vector = await getEmbedding(chunks[i]);
-            if (vector.length !== EMBEDDING_DIMENSIONS) {
-                throw new Error(`Embedding model returned ${vector.length} dimensions; expected ${EMBEDDING_DIMENSIONS}. Set ZVEC_EMBEDDING_DIMENSIONS to match the model.`);
+        for (let offset = 0; offset < chunks.length; offset += INDEX_EMBEDDING_BATCH_SIZE) {
+            if (shuttingDown) throw new Error("Indexing interrupted by shutdown.");
+            const batch = chunks.slice(offset, offset + INDEX_EMBEDDING_BATCH_SIZE);
+            const data = await getEmbedding(batch.length === 1 ? batch[0] : batch);
+            const dimensions = data.length / batch.length;
+            if (dimensions !== EMBEDDING_DIMENSIONS) {
+                throw new Error(`Embedding model returned ${dimensions} dimensions; expected ${EMBEDDING_DIMENSIONS}. Set ZVEC_EMBEDDING_DIMENSIONS to match the model.`);
             }
-            vectors.push(vector);
+            for (let i = 0; i < data.length; i += dimensions) {
+                vectors.push(Array.from(data.subarray(i, i + dimensions)));
+            }
         }
 
+        if (shuttingDown) throw new Error("Indexing interrupted by shutdown.");
         const col = ensureCollection();
         // Keep the previous file indexed until every new chunk has embedded successfully.
         indexManifest.pendingFile = relativePath;
@@ -727,9 +737,11 @@ async function initializeKnowledgeBaseNow(forceRebuild = false) {
     const currentPaths = new Set(projectFiles.map((file) => path.relative(PROJECT_ROOT, file).split(path.sep).join("/")));
 
     for (const filePath of projectFiles) {
+        if (shuttingDown) break;
         const result = await indexFileNow(filePath);
         if (!result.ok) continue;
     }
+    if (shuttingDown) throw new Error("Reconciliation interrupted by shutdown.");
 
     for (const relativePath of Object.keys(indexManifest.files)) {
         if (!currentPaths.has(relativePath)) {
@@ -928,11 +940,11 @@ function getProjectInfo() {
     return info;
 }
 
-async function searchProjectKnowledge(query, { topK = 15, excludePaths = [], includePaths = [] } = {}) {
+async function searchProjectKnowledge(query, { topK = 15, candidatePool = topK, excludePaths = [], includePaths = [] } = {}) {
     const startedAt = performance.now();
     try {
         if (indexNeedsRebuild) throw new Error("Index integrity is uncertain; rebuild the knowledge base before searching.");
-        const queryVector = await getEmbedding(query, 15000);
+        const queryVector = Array.from(await getEmbedding(query, 15000));
         if (queryVector.length !== EMBEDDING_DIMENSIONS) {
             throw new Error(`Embedding model returned ${queryVector.length} dimensions; expected ${EMBEDDING_DIMENSIONS}.`);
         }
@@ -940,7 +952,7 @@ async function searchProjectKnowledge(query, { topK = 15, excludePaths = [], inc
         const response = await ensureCollection().query({
             fieldName: "code_embedding",
             vector: queryVector,
-            topk: topK
+            topk: candidatePool
         });
         let results = [];
         if (Array.isArray(response)) results = response;
@@ -949,15 +961,15 @@ async function searchProjectKnowledge(query, { topK = 15, excludePaths = [], inc
         else if (response?.documents) results = response.documents;
         else console.error("[Zvec Bridge] Unknown query response structure:", JSON.stringify(response));
 
+        const sourceChecks = new Map();
         const allowed = await Promise.all(results.map(async (result) => {
-            try {
-                await resolveProjectSource(result.fields?.file_path);
-                return result;
-            } catch {
-                return null;
+            const filePath = result.fields?.file_path;
+            if (!sourceChecks.has(filePath)) {
+                sourceChecks.set(filePath, resolveProjectSource(filePath).then(() => true, () => false));
             }
+            return await sourceChecks.get(filePath) ? result : null;
         }));
-        const ranked = rankSearchResults(query, allowed.filter(Boolean), excludePaths, includePaths);
+        const ranked = rankSearchResults(query, allowed.filter(Boolean), excludePaths, includePaths).slice(0, topK);
         searchMetrics.lastResultCount = ranked.length;
         if (ranked.length === 0) searchMetrics.emptyCount++;
         return ranked;
@@ -1009,6 +1021,8 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
                 type: "object",
                 properties: {
                     query: { type: "string", description: "Natural-language or keyword query to search the indexed code" },
+                    top_k: { type: "integer", minimum: 1, maximum: 100, description: "Maximum returned chunks, default 15" },
+                    candidate_pool: { type: "integer", minimum: 1, maximum: 100, description: "Dense candidates before path filtering and reranking, default max(15, top_k)" },
                     exclude_paths: { type: "array", items: { type: "string" }, description: "Path substrings to exclude from results" },
                     include_paths: { type: "array", items: { type: "string" }, description: "Path substrings that must be present in results" }
                 },
@@ -1051,9 +1065,14 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         const query = args?.query;
         const excludePaths = args?.exclude_paths;
         const includePaths = args?.include_paths;
+        const topK = args?.top_k === undefined ? 15 : args.top_k;
+        const candidatePool = args?.candidate_pool === undefined ? Math.max(15, topK) : args.candidate_pool;
 
         if (typeof query !== "string" || !query.trim()) {
             return { content: [{ type: "text", text: "Empty search query." }] };
+        }
+        if (!Number.isInteger(topK) || !Number.isInteger(candidatePool) || topK < 1 || candidatePool < topK || candidatePool > 100) {
+            return { isError: true, content: [{ type: "text", text: "Expected integer limits satisfying 1 <= top_k <= candidate_pool <= 100." }] };
         }
 
         console.error(`[Zvec Bridge] Searching: "${query}" (exclude: ${JSON.stringify(excludePaths)}, include: ${JSON.stringify(includePaths)})`);
@@ -1066,7 +1085,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
         let ranked;
         try {
             ranked = await searchProjectKnowledge(query, {
-                topK: 15,
+                topK,
+                candidatePool,
                 excludePaths,
                 includePaths
             });
