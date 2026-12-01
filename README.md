@@ -199,9 +199,13 @@ See [benchmarks/README.md](benchmarks/README.md) for query labeling, supported m
 
 The vector chart shows native query latency by collection size. The MCP chart plots separate 1,000-operation runs with real embeddings and different client in-flight limits.
 
-![Native vector p95 latency by collection size](benchmarks/scalable/results/vector-p95.svg)
+![Native vector p95 latency from 1,000 to 1,000,000 vectors](benchmarks/scalable/results/vector-engine-scale-v1.1.0.png)
 
-![MCP stdio throughput and p95 latency by client concurrency](benchmarks/scalable/results/stdio-concurrency.svg)
+The 1K and 10K runs use Zvec's default HNSW construction settings. The 100K, 400K and 1M runs use the tuned benchmark profile. [Generated vector chart](benchmarks/scalable/results/vector-p95.svg)
+
+![MCP stdio throughput and p95 latency at 1, 4, 8, 16 and 32 in-flight requests](benchmarks/scalable/results/mcp-stdio-concurrency-v1.1.0.png)
+
+The chart's two series use requests per second and milliseconds. The 400K sustained run is a separate measurement from the concurrency sweep. [Generated concurrency chart](benchmarks/scalable/results/stdio-concurrency.svg)
 
 ### Django retrieval evaluation
 
